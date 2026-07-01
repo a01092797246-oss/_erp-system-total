@@ -1,0 +1,16 @@
+# === 대용량 파일 제외 (GitHub 부담 완화) ===
+# 52MB base64 내장 프로토타입 (루트 + V378 연계표 폴더의 중복본)
+seungjeong_erp_prototype_v378.html
+**/seungjeong_erp_prototype_v378.html
+
+# 15MB 발표자료
+승정_회의_발표자료.pptx
+*.pptx
+
+# === Claude Code 로컬 설정 (개인용) ===
+.claude/settings.local.json
+
+# === OneDrive / OS 부산물 ===
+desktop.ini
+Thumbs.db
+.DS_Store

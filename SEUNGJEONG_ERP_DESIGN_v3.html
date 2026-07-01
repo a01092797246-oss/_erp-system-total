@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>승정 ERP 종합 설계서 v3 · 정보기준 · 저장구조 · 관리대장</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --panel3:#21262d;
+    --border:#30363d; --text:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --prod:#58a6ff; --qual:#3fb950; --tech:#bc8cff; --cost:#d29922;
+    --admin:#56d4dd; --common:#f85149; --ai:#e3b341; --iatf:#f0883e;
+    --std:#7ee787; --store:#79c0ff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; line-height:1.55; font-size:14px;}
+  .wrap{max-width:1320px; margin:0 auto; padding:26px 22px 70px;}
+
+  header{border-bottom:1px solid var(--border); padding-bottom:16px;}
+  header h1{margin:0 0 4px; font-size:23px; letter-spacing:-0.5px;}
+  header p{margin:0; color:var(--muted); font-size:13px;}
+  .badge{display:inline-block; font-size:11px; color:var(--store); border:1px solid var(--store);
+    border-radius:5px; padding:2px 8px; margin-left:6px;}
+
+  nav{position:sticky; top:0; background:rgba(13,17,23,.93); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--border); padding:10px 0; margin-bottom:8px; z-index:20;
+    display:flex; gap:6px; flex-wrap:wrap;}
+  nav a{font-size:12px; color:var(--muted); text-decoration:none; padding:4px 10px;
+    border:1px solid var(--border); border-radius:20px; white-space:nowrap;}
+  nav a:hover{color:var(--text); border-color:var(--prod);}
+  .part{margin:30px 0 0; font-size:12px; color:var(--dim); letter-spacing:2px; font-weight:700;
+    border-top:1px dashed var(--border); padding-top:18px;}
+
+  section{margin:26px 0; scroll-margin-top:62px;}
+  h2{font-size:18px; margin:0 0 4px; padding-left:11px; border-left:4px solid var(--prod);}
+  h2.std{border-left-color:var(--std);} h2.store{border-left-color:var(--store);}
+  h2.reg{border-left-color:var(--qual);} h2.q{border-left-color:var(--iatf);}
+  h2.m{border-left-color:var(--admin);} h2.c{border-left-color:var(--cost);}
+  .sub{color:var(--muted); font-size:12px; margin:0 0 14px; padding-left:11px;}
+  h3{font-size:14px; margin:18px 0 8px;}
+  .pill{font-size:11px; padding:1px 8px; border-radius:5px; margin-left:6px; vertical-align:middle;}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px; margin:6px 0 4px;}
+  th,td{border:1px solid var(--border); padding:7px 9px; text-align:left; vertical-align:top;}
+  th{background:var(--panel3); font-weight:700; font-size:11.5px;}
+  td{background:var(--panel);} tr:hover td{background:var(--panel2);}
+  code{font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--ai);
+    background:rgba(227,179,65,.08); padding:1px 5px; border-radius:4px;}
+  .key{color:var(--prod); font-weight:700;} .fk{color:var(--admin);}
+  .req{color:var(--common); font-size:10px; margin-left:3px;}
+  .new{color:var(--common); font-size:10px; border:1px solid var(--common); border-radius:4px; padding:0 4px; margin-left:4px;}
+  .att{color:var(--store); font-size:10px; border:1px solid var(--store); border-radius:4px; padding:0 4px; margin-left:4px;}
+
+  .dept{display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:5px;}
+  .d-prod{color:var(--prod); background:rgba(88,166,255,.12);}
+  .d-qual{color:var(--qual); background:rgba(63,185,80,.12);}
+  .d-tech{color:var(--tech); background:rgba(188,140,255,.12);}
+  .d-cost{color:var(--cost); background:rgba(210,153,34,.12);}
+  .d-admin{color:var(--admin); background:rgba(86,212,221,.12);}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin:14px 0;}
+  .t-prod{border-left:4px solid var(--prod);} .t-qual{border-left:4px solid var(--qual);}
+  .t-tech{border-left:4px solid var(--tech);} .t-cost{border-left:4px solid var(--cost);}
+  .t-admin{border-left:4px solid var(--admin);} .t-ai{border-left:4px solid var(--ai);}
+  .t-iatf{border-left:4px solid var(--iatf);} .t-store{border-left:4px solid var(--store);}
+
+  .note{background:var(--panel2); border:1px solid var(--border); border-left:3px solid var(--common);
+    border-radius:6px; padding:10px 14px; font-size:12.5px; color:var(--muted); margin:10px 0;}
+  .note b{color:var(--common);}
+  .note.s{border-left-color:var(--store);} .note.s b{color:var(--store);}
+  .note.g{border-left-color:var(--std);} .note.g b{color:var(--std);}
+
+  ul.flow{list-style:none; padding:0; margin:8px 0; font-size:12.5px;}
+  ul.flow li{padding:4px 0 4px 22px; position:relative; color:var(--muted);}
+  ul.flow li::before{content:"▸"; position:absolute; left:6px; color:var(--prod);}
+
+  /* 저장 3계층 다이어그램 */
+  .tiers{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0;}
+  @media(max-width:860px){.tiers{grid-template-columns:1fr;}}
+  .tier{background:var(--panel); border:1px solid var(--border); border-top:3px solid var(--store); border-radius:10px; padding:14px;}
+  .tier .tn{font-size:12px; color:var(--store); font-weight:700;}
+  .tier .tt{font-size:15px; font-weight:800; margin:3px 0;}
+  .tier .where{font-size:11px; color:var(--muted); margin-bottom:8px;}
+  .tier ul{margin:0; padding-left:16px; font-size:11.5px; color:var(--muted);}
+  .tier.t1{border-top-color:var(--std);} .tier.t1 .tn,.tier.t1 .tt{color:var(--std);}
+  .tier.t2{border-top-color:var(--store);} .tier.t2 .tn,.tier.t2 .tt{color:var(--store);}
+  .tier.t3{border-top-color:var(--cost);} .tier.t3 .tn,.tier.t3 .tt{color:var(--cost);}
+
+  /* 대장 공통구조 */
+  .reg3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:10px 0;}
+  @media(max-width:760px){.reg3{grid-template-columns:1fr;}}
+  .rb{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px;}
+  .rb b{display:block; font-size:13px; margin-bottom:4px;}
+  .rb.m b{color:var(--prod);} .rb.h b{color:var(--qual);} .rb.a b{color:var(--store);}
+  .rb span{font-size:11.5px; color:var(--muted);}
+
+  .ai-steps{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  @media(max-width:860px){.ai-steps{grid-template-columns:1fr;}}
+  .ai-step{background:var(--panel); border:1px solid var(--border); border-top:3px solid var(--ai); border-radius:10px; padding:14px;}
+  .ai-step h4{margin:0 0 6px; font-size:13px; color:var(--ai);}
+  .ai-step ul{margin:0; padding-left:16px; font-size:11.5px; color:var(--muted);}
+
+  /* 코크핏 (간략) */
+  .cockpit{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:16px;}
+  .prio{display:grid; grid-template-columns:repeat(5,1fr); gap:10px;}
+  @media(max-width:760px){.prio{grid-template-columns:repeat(2,1fr);}}
+  .pk{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center;}
+  .pk .pl{font-size:10px; color:var(--muted);} .pk .pv{font-size:20px; font-weight:800; margin:2px 0;}
+  .pk .ps{font-size:10px; color:var(--dim);}
+  .pk.g .pv{color:var(--qual);} .pk.y .pv{color:var(--cost);} .pk.r .pv{color:var(--common);}
+
+  .sig{display:inline-block; width:11px; height:11px; border-radius:50%;}
+  .s-g{background:var(--qual);} .s-y{background:var(--cost);} .s-r{background:var(--common);}
+  .cg{color:var(--qual);} .cy{color:var(--cost);} .cr{color:var(--common);}
+
+  footer{margin-top:40px; border-top:1px solid var(--border); padding-top:14px; font-size:11px; color:var(--dim);}
+
+  @media print{
+    body{background:#fff; color:#111;} nav{display:none;}
+    .card,.tier,.rb,.ai-step,table,.cockpit{break-inside:avoid;}
+    @page{size:A4 landscape; margin:11mm;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>승정 ERP 종합 설계서 <span style="color:var(--dim);font-size:15px">v3</span>
+    <span class="badge">정보기준 · 저장구조 · 관리대장</span></h1>
+  <p>코드체계·데이터사전 / 데이터·이미지·문서 분리 저장 / 금형·설비·측정기·품질 관리대장 / 생산·IATF·대시보드 통합 보완</p>
+</header>
+
+<nav>
+  <a href="#std">① 정보기준·코드체계</a>
+  <a href="#store">② 저장 구조</a>
+  <a href="#reg">③ 관리대장</a>
+  <a href="#prod">④ 생산모듈</a>
+  <a href="#iatf">⑤ IATF·코어툴</a>
+  <a href="#etc">⑥ 타부서</a>
+  <a href="#link">⑦ 연계표</a>
+  <a href="#chain">⑧ 연결고리</a>
+  <a href="#data">⑨ 데이터 모델</a>
+  <a href="#ai">⑩ AI</a>
+  <a href="#dash">⑪ 대시보드</a>
+</nav>
+
+<div class="part">PART A · 기반 (Foundation) — 코드와 저장구조를 먼저 고정해야 나머지가 안 깨집니다</div>
+
+<!-- ====== 1. 정보기준 / 코드체계 ====== -->
+<section id="std">
+  <h2 class="std">① 정보기준 &amp; 코드체계 (Master Data Standard)</h2>
+  <p class="sub">ERP가 망가지는 1순위 원인 = 코드가 제멋대로. 코드·명칭·발번권한을 먼저 표준화합니다.</p>
+
+  <h3>1-1. 코드 체계 (예시 — 회사 규칙으로 확정 필요)</h3>
+  <table>
+    <thead><tr><th>대상</th><th>코드필드</th><th>체계</th><th>예시</th></tr></thead>
+    <tbody>
+      <tr><td>품번</td><td><code>itemCode</code></td><td>[품군2]-[형식2]-[일련3]</td><td><code>HS-01-001</code></td></tr>
+      <tr><td>금형</td><td><code>moldCode</code></td><td>M-[라인1]-[일련3]</td><td><code>M-V-012</code></td></tr>
+      <tr><td>설비</td><td><code>equipCode</code></td><td>EQ-[라인1]-[일련3]</td><td><code>EQ-H-003</code></td></tr>
+      <tr><td>측정기</td><td><code>gageCode</code></td><td>MG-[종류2]-[일련3]</td><td><code>MG-CL-007</code></td></tr>
+      <tr><td>Lot</td><td><code>lotNo</code></td><td>[YYMMDD]-[라인]-[일련2]</td><td><code>260629-V-01</code></td></tr>
+      <tr><td>작업지시</td><td><code>woNo</code></td><td>WO-[YYMMDD]-[일련3]</td><td><code>WO-260629-005</code></td></tr>
+      <tr><td>부적합</td><td><code>ncrNo</code></td><td>NC-[YYMM]-[일련3]</td><td><code>NC-2606-012</code></td></tr>
+      <tr><td>문서(IATF)</td><td><code>docNo</code></td><td>[부서2]-[종류2]-[일련3]</td><td><code>QM-CP-001</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>1-2. 공통코드(코드테이블) — 하드코딩 금지, 한 곳에서 관리</h3>
+  <table>
+    <thead><tr><th>코드군</th><th>값</th></tr></thead>
+    <tbody>
+      <tr><td>라인</td><td>V 수직사출 · H 수평사출 · D 이중사출 · HA 호스조립 · BA BODY조립</td></tr>
+      <tr><td>부서</td><td>PR 생산 · QC 품질 · PE 생산기술 · CO 원가 · AD 관리</td></tr>
+      <tr><td>불량유형</td><td>외관 · 치수 · 미성형 · burr · 변형 · 오삽입 · 기포 · 웰드라인</td></tr>
+      <tr><td>처리</td><td>선별 · 재작업 · 특채 · 폐기</td></tr>
+      <tr><td>상태</td><td>대기 · 진행 · 완료 · 보류 · 폐기</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1-3. 데이터 사전 4원칙 &amp; 발번 권한(거버넌스)</h3>
+  <ul class="flow">
+    <li><b>코드/명칭 분리</b> — 데이터엔 코드만 저장, 명칭은 코드테이블에서 조회(이름 바뀌어도 데이터 안 깨짐)</li>
+    <li><b>코드는 코드테이블에서만</b> — 화면에 글자 직접 박지 말 것</li>
+    <li><b>필수/형식 정의</b> — 각 필드 필수여부·형식(날짜/숫자/코드) 명시</li>
+    <li><b>발번 권한 1주체</b> — 새 코드는 정해진 부서만 발번(중복·충돌 방지)</li>
+  </ul>
+  <table>
+    <thead><tr><th>마스터</th><th>등록·수정 권한</th><th>승인</th></tr></thead>
+    <tbody>
+      <tr><td>품목 / BOM</td><td><span class="dept d-tech">생산기술</span></td><td><span class="dept d-qual">품질</span></td></tr>
+      <tr><td>금형</td><td><span class="dept d-tech">금형팀</span></td><td>생기부장</td></tr>
+      <tr><td>설비</td><td><span class="dept d-tech">설비관리팀</span></td><td>—</td></tr>
+      <tr><td>측정기</td><td><span class="dept d-qual">품질</span></td><td>—</td></tr>
+      <tr><td>거래처/공급자</td><td><span class="dept d-admin">관리(구매)</span></td><td><span class="dept d-qual">품질(승인공급자)</span></td></tr>
+      <tr><td>표준원가</td><td><span class="dept d-tech">원가팀</span></td><td><span class="dept d-cost">원가관리부</span></td></tr>
+      <tr><td>관리계획서</td><td><span class="dept d-qual">품질</span></td><td>품질부장</td></tr>
+      <tr><td>인력</td><td><span class="dept d-admin">인사팀</span></td><td>—</td></tr>
+    </tbody>
+  </table>
+  <div class="note g"><b>핵심:</b> 코드체계만 먼저 못 박아도 ERP 수명이 몇 배 길어집니다. 지금 단계에서 가장 값싸고 효과 큰 투자입니다.</div>
+</section>
+
+<!-- ====== 2. 저장 구조 ====== -->
+<section id="store">
+  <h2 class="store">② 데이터 저장 구조 — 데이터 / 이미지 / 문서 분리</h2>
+  <p class="sub">과거 31MB 사진 사태의 근본 해법. <b>가벼운 텍스트와 무거운 이미지를 같은 저장소에 넣지 않습니다.</b></p>
+
+  <div class="tiers">
+    <div class="tier t1">
+      <div class="tn">TIER 1</div><div class="tt">구조화 데이터</div>
+      <div class="where">localStorage <code>SEUNGJEONG_ERP_DB</code> → (향후) DB</div>
+      <ul><li>마스터·트랜잭션·대장 헤더/이력</li><li>가볍다·빠르다·검색됨</li><li>한도 5~10MB → 텍스트만</li></ul>
+    </div>
+    <div class="tier t2">
+      <div class="tn">TIER 2</div><div class="tt">이미지·사진</div>
+      <div class="where">IndexedDB → (향후) NAS 파일서버</div>
+      <ul><li>금형·설비·불량 사진, 한도견본</li><li><b>base64로 localStorage 금지</b></li><li>데이터엔 <code>photoId</code>만 저장</li></ul>
+    </div>
+    <div class="tier t3">
+      <div class="tn">TIER 3</div><div class="tt">문서·도면·성적서</div>
+      <div class="where">파일 참조(경로/URL) → (향후) NAS 문서함</div>
+      <ul><li>고객도면·교정성적서·PPAP·작업표준서</li><li>원본은 파일함에</li><li>데이터엔 <code>docRef</code>(경로)만</li></ul>
+    </div>
+  </div>
+
+  <h3>2-1. 분리 원칙 — "무거운 건 분리하고 참조만 저장"</h3>
+  <table>
+    <thead><tr><th>구분</th><th>예</th><th>저장 위치</th><th>데이터에 들어가는 값</th></tr></thead>
+    <tbody>
+      <tr><td>텍스트/숫자</td><td>금형번호, 수량, 일자</td><td>TIER 1</td><td>값 그대로</td></tr>
+      <tr><td>이미지</td><td>금형사진, 불량사진</td><td>TIER 2 (IndexedDB)</td><td><code>photoIds:[...]</code> 참조만</td></tr>
+      <tr><td>문서</td><td>교정성적서 PDF, 도면</td><td>TIER 3 (파일함)</td><td><code>docRefs:[경로]</code>만</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2-2. 레코드 구조 패턴 (모든 대장 공통)</h3>
+  <table>
+    <thead><tr><th>레코드</th><th>구성</th></tr></thead>
+    <tbody>
+      <tr><td>대장 1건</td><td><code>{ id, 코드, ...텍스트필드, photoIds:[id1,id2], docRefs:["/mold/M-V-012.pdf"] }</code></td></tr>
+      <tr><td>이미지 저장소</td><td>IndexedDB: <code>{ photoId → Blob }</code> (실제 사진)</td></tr>
+      <tr><td>조회 시</td><td>대장에서 <code>photoId</code> 읽고 → IndexedDB에서 Blob 꺼내 화면 표시</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note s"><b>실행 순서:</b> ① 지금은 텍스트=localStorage, 이미지=IndexedDB로 분리해서 시작 ② 5년치·다중PC 실시간 필요해지는 시점에 TIER 1→DB, TIER 2·3→NAS로 옮김. 이때 <b>"데이터엔 참조만"</b> 원칙을 지켜왔으면 이미지/문서는 경로만 바꾸면 끝납니다. 이게 안전한 확장의 핵심.</div>
+  <div class="note"><b>주의:</b> 사진을 base64로 데이터에 박으면 용량이 폭발(과거 31MB)하고 백업·동기화가 느려집니다. 사진은 반드시 별도 저장 + 참조ID 방식.</div>
+</section>
+
+<div class="part">PART B · 관리대장 (Registers) — 마스터 + 이력 + 첨부의 결합체</div>
+
+<!-- ====== 3. 관리대장 ====== -->
+<section id="reg">
+  <h2 class="reg">③ 관리대장 체계</h2>
+  <p class="sub">대장(臺帳) = 하나의 대상을 평생 추적하는 기록부. 모든 대장은 같은 구조를 가집니다.</p>
+
+  <h3>3-0. 대장 공통구조 (한 번 만들면 재사용)</h3>
+  <div class="reg3">
+    <div class="rb m"><b>① 마스터(헤더) 1건</b><span>대상 자체의 고정정보 — 번호·사양·도입일·상태</span></div>
+    <div class="rb h"><b>② 이력(라인) N건</b><span>대상에게 일어난 사건 — 점검·보전·교정·타발·변경</span></div>
+    <div class="rb a"><b>③ 첨부 N건</b><span>사진·도면·성적서 → TIER 2/3 (참조만)</span></div>
+  </div>
+  <div class="note g"><b>설계 이점:</b> "마스터+이력+첨부" 한 패턴만 만들면 금형·설비·측정기·교육·문서 대장이 전부 같은 틀로 복제됩니다. 따로따로 짜지 마세요.</div>
+
+  <!-- 금형 -->
+  <div class="card t-tech">
+    <h3>3-1. 금형관리대장 <span class="pill d-tech">금형팀</span></h3>
+    <table><thead><tr><th>구분</th><th>필드</th></tr></thead><tbody>
+      <tr><td>마스터</td><td><span class="key">moldCode</span><span class="req">*</span>, moldName, <span class="fk">itemCode</span>, line, cavity, 제작사, 제작일, 도입가, <b>lifeShot</b>(설계수명), <b>cumShot</b>(누적타발), 위치, status(가동/보수중/폐기), stdCycleTime</td></tr>
+      <tr><td>이력</td><td>일자, 구분(타발/보전/수리/부품교체), 누적타발, 보전내용, 담당, 비용</td></tr>
+      <tr><td>첨부 <span class="att">TIER2/3</span></td><td>금형사진(photoIds), 금형도면·점검표(docRefs)</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>연계: 작업지시 금형배정 · <b>생산실적에서 cumShot 자동누적</b> · 수명초과(cumShot≥lifeShot) 자동알림</li></ul>
+  </div>
+
+  <!-- 설비 -->
+  <div class="card t-tech">
+    <h3>3-2. 설비관리대장 <span class="pill d-tech">설비관리팀</span></h3>
+    <table><thead><tr><th>구분</th><th>필드</th></tr></thead><tbody>
+      <tr><td>마스터</td><td><span class="key">equipCode</span><span class="req">*</span>, equipName, line, 제작사, model, 도입일, 도입가, 정격능력, 위치, status, pmCycle(예방보전 주기)</td></tr>
+      <tr><td>이력</td><td>일자, 구분(PM예방/BM고장/일상점검), 내용, downTime, <b>MTBF/MTTR</b>, 담당, 부품·비용</td></tr>
+      <tr><td>첨부 <span class="att">TIER2/3</span></td><td>설비사진, 매뉴얼·점검표</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>연계: 생산실적 가동/정지 집계 · 고장 시 생산영향 · <b>예방보전 도래일 자동알림</b></li></ul>
+  </div>
+
+  <!-- 측정기 -->
+  <div class="card t-qual">
+    <h3>3-3. 측정기(검·교정) 관리대장 <span class="pill d-qual">품질</span> <span class="pill d-iatf">IATF 7.1.5</span></h3>
+    <table><thead><tr><th>구분</th><th>필드</th></tr></thead><tbody>
+      <tr><td>마스터</td><td><span class="key">gageCode</span><span class="req">*</span>, gageName, 종류, 정밀도, 측정범위, <b>calCycle</b>(교정주기), <b>nextCalDate</b>(차기교정일), 위치, status(사용/교정중/사용중지)</td></tr>
+      <tr><td>이력</td><td>교정일, 교정기관, 결과(합/부), 차기교정일, 담당</td></tr>
+      <tr><td>첨부 <span class="att">TIER3</span></td><td>교정성적서 스캔(docRefs), 측정기 사진</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>연계: <b>교정만료 임박 알림</b> · 만료 측정기로 검사 시 <b>입력 잠금</b>(IATF) · MSA(Gage R&amp;R) 연동</li></ul>
+  </div>
+
+  <!-- 품질 -->
+  <div class="card t-qual">
+    <h3>3-4. 품질관리대장 <span class="pill d-qual">품질</span></h3>
+    <p style="margin:0 0 6px;font-size:12.5px;color:var(--muted)">검사이력 + 부적합을 묶은 품질 기록부. (기존 QST 이력관리대장과 통합)</p>
+    <table><thead><tr><th>구분</th><th>필드</th></tr></thead><tbody>
+      <tr><td>검사이력</td><td>일자, 공정(수입/공정/순회/출하/완제품), <span class="fk">itemCode</span>, <span class="fk">lotNo</span>, n측정값, USL/LSL, 합부, Cpk, <span class="fk">gageCode</span></td></tr>
+      <tr><td>부적합(NC)</td><td><span class="key">ncrNo</span>, 발생일, 공정, <span class="fk">lotNo</span>, 불량유형, 수량, 처리(선별/재작업/특채/폐기), <b>손실비용(COPQ)</b>, 8D연계, 담당</td></tr>
+      <tr><td>첨부 <span class="att">TIER2/3</span></td><td>불량사진, 검사성적서, 8D보고서</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>연계: 검사 → Cpk(SPC) · 부적합 → 8D/CAPA · 손실 → COPQ · Lot 역추적</li></ul>
+  </div>
+
+  <h3>3-5. 기타 관리대장 (누락분 일괄 정리)</h3>
+  <table>
+    <thead><tr><th>대장</th><th>주관</th><th>핵심 필드</th><th>첨부</th><th>우선</th></tr></thead>
+    <tbody>
+      <tr><td>4M 변경관리대장</td><td><span class="dept d-qual">품질</span></td><td>변경유형(Man/M/c/Material/Method), 승인, 초도품(FAI), PPAP재승인</td><td>FAI성적</td><td>품질</td></tr>
+      <tr><td>클레임/고객불만대장</td><td><span class="dept d-qual">QM</span></td><td>고객, Lot, 내용, 원인, 대책(8D), 처리기간, 비용</td><td>현품사진</td><td>품질</td></tr>
+      <tr><td>교육훈련관리대장</td><td><span class="dept d-admin">인사</span></td><td>대상자, 국적, 과정, 일자, 수료, 평가</td><td>수료증</td><td>안전·법규</td></tr>
+      <tr><td>문서관리대장(IATF)</td><td><span class="dept d-qual">QM</span></td><td><span class="key">docNo</span>, 제목, 개정, 배포, 폐기</td><td>원본파일</td><td>품질</td></tr>
+      <tr><td>안전점검대장</td><td>안전관리</td><td>점검일, 항목, 결과, 조치, 담당</td><td>현장사진</td><td>안전·법규</td></tr>
+      <tr><td>소방점검대장</td><td>소방관리</td><td>점검일, 설비, 결과, 훈련이력</td><td>점검표</td><td>안전·법규</td></tr>
+      <tr><td>화학물질(MSDS)대장</td><td>안전관리</td><td>물질명, MSDS, 보관, 사용량</td><td>MSDS</td><td>안전·법규</td></tr>
+      <tr><td>외주관리대장</td><td><span class="dept d-admin">공장관리</span></td><td>외주처, 품번, 단가, 품질, 납기</td><td>계약서</td><td>원가</td></tr>
+      <tr><td>폐기물관리대장(ESG)</td><td>공장관리</td><td>종류, 배출량, 처리업체, 일자</td><td>인계서</td><td>ESG</td></tr>
+      <tr><td>입출고관리대장</td><td><span class="dept d-prod">생산관리</span></td><td>품번, Lot, 입/출, 수량, 일자, 재고</td><td>—</td><td>납기</td></tr>
+    </tbody>
+  </table>
+  <div class="note">모두 §3-0 공통구조(마스터+이력+첨부)로 동일하게 구현 → 새 대장 추가가 쉬워집니다.</div>
+</section>
+
+<div class="part">PART C · 핵심 모듈 (생산 · 품질/IATF · 타부서)</div>
+
+<!-- ====== 4. 생산모듈 ====== -->
+<section id="prod">
+  <h2>④ 생산 모듈 상세</h2>
+  <p class="sub"><span class="key">파란</span>=PK · <span class="fk">하늘</span>=FK · <span class="req">*</span>=필수 — 마스터→계획→지시→실적→MRP, Lot 추적성 포함.</p>
+  <div class="card t-prod">
+    <h3>4-1. 생산계획 <span class="pill d-prod">생산관리팀</span></h3>
+    <table><thead><tr><th>필드</th><th>설명</th></tr></thead><tbody>
+      <tr><td><span class="key">planNo</span><span class="req">*</span>, <span class="fk">orderNo</span>, <span class="fk">itemCode</span><span class="req">*</span></td><td>계획·수주·품번 (PPAP 승인품만 양산)</td></tr>
+      <tr><td>planQty<span class="req">*</span>, line<span class="req">*</span>, planStart, planEnd<span class="req">*</span></td><td>수량·라인·납기 (능력검토)</td></tr>
+      <tr><td>priority, status</td><td>우선순위·상태(계획→확정→진행→완료)</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>확정 시 → 작업지시 분할 + MRP 전개</li></ul>
+  </div>
+  <div class="card t-prod">
+    <h3>4-2. 작업지시 <span class="pill d-prod">생산운영팀</span></h3>
+    <table><thead><tr><th>필드</th><th>설명</th></tr></thead><tbody>
+      <tr><td><span class="key">woNo</span><span class="req">*</span>, <span class="fk">planNo</span>, woQty<span class="req">*</span>, line, shift</td><td>지시·계획·수량·라인·작업조</td></tr>
+      <tr><td><span class="fk">moldCode</span>, stdCycleTime, workStdDocId, controlPlanId</td><td>금형·표준C/T·작업표준서(다국어)·관리계획</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>발행 시: 자재차감(연결①) + 금형통지 + PPAP 미승인 잠금</li></ul>
+  </div>
+  <div class="card t-prod">
+    <h3>4-3. 생산실적 <span class="pill d-prod">생산운영팀</span> — 숫자의 80% 갱신</h3>
+    <table><thead><tr><th>필드</th><th>연동</th></tr></thead><tbody>
+      <tr><td><span class="key">resultNo</span><span class="req">*</span>, <span class="fk">woNo</span>, <b>lotNo</b><span class="req">*</span></td><td>추적성 핵심</td></tr>
+      <tr><td>goodQty<span class="req">*</span>, defectQty, defectType</td><td>재고·PPM</td></tr>
+      <tr><td>runTime, downTime, downReason, <span class="fk">equipCode</span>, <span class="fk">moldCode</span>, worker</td><td>OEE·역추적·금형타발</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>입력 시: 재고↑·수주충족(연결②)·자재차감·PPM·OEE·원가·Lot적재·Cpk·금형 cumShot 누적</li></ul>
+  </div>
+  <div class="card t-prod">
+    <h3>4-4. MRP <span class="pill d-prod">생산관리팀</span></h3>
+    <table><thead><tr><th>항목</th><th>식</th></tr></thead><tbody>
+      <tr><td>총소요량</td><td><code>Σ(계획수량 × 원단위 × (1+로스율))</code></td></tr>
+      <tr><td>순소요량</td><td><code>총소요 − (현재고+입고예정) + 안전재고</code> → &gt;0 발주</td></tr>
+    </tbody></table>
+    <ul class="flow"><li>계획변경 시 자동재계산(연결③) · MRP→발주→수입검사→입고</li></ul>
+  </div>
+</section>
+
+<!-- ====== 5. IATF ====== -->
+<section id="iatf">
+  <h2 class="q">⑤ IATF 16949 &amp; 자동차 5대 코어툴</h2>
+  <p class="sub">사전예방(APQP·FMEA) + 양산승인(PPAP) + 지속관리(Control Plan·SPC·MSA) + 추적성.</p>
+  <table>
+    <thead><tr><th>코어툴</th><th>핵심값</th><th>판정/연결</th><th>컬렉션</th></tr></thead>
+    <tbody>
+      <tr><td>APQP</td><td>단계 게이트(1~5)</td><td>미통과 시 다음단계 잠금</td><td><code>apqpProjects</code></td></tr>
+      <tr><td>FMEA</td><td>RPN = S×O×D</td><td>임계 초과→관리계획 중점</td><td><code>fmea</code></td></tr>
+      <tr><td>관리계획서</td><td>특별특성·검사주기</td><td>작업지시·검사 연결</td><td><code>controlPlans</code></td></tr>
+      <tr><td>MSA</td><td>%GRR</td><td>&lt;10 양호·10~30 조건부·&gt;30 부적합</td><td><code>msaStudies</code></td></tr>
+      <tr><td>SPC</td><td>Cpk=min(USL−x̄,x̄−LSL)/3σ</td><td>≥1.33 양호·&lt;1.0 조치</td><td><code>spcData</code></td></tr>
+      <tr><td>PPAP</td><td>레벨1~5·18요소·PSW</td><td>미승인 양산 잠금·4M시 재승인</td><td><code>ppap</code></td></tr>
+    </tbody>
+  </table>
+  <div class="note">특별특성 백본: <b>고객도면 → FMEA → 관리계획서 → SPC(Cpk) → PPAP</b>. 이미 보유한 검사성적서(USL/LSL·n측정)에서 Cpk 자동산출 → SPC 모듈 거의 공짜.</div>
+  <table>
+    <thead><tr><th>그 외 IATF 기록</th><th>컬렉션</th><th>그 외 IATF 기록</th><th>컬렉션</th></tr></thead>
+    <tbody>
+      <tr><td>4M 변경관리</td><td><code>changeControl</code></td><td>내부심사·LPA</td><td><code>internalAudits</code> <code>layeredAudits</code></td></tr>
+      <tr><td>부적합·8D·CAPA</td><td><code>nonconformities</code> <code>capa</code></td><td>경영검토(9.3)</td><td><code>managementReview</code></td></tr>
+      <tr><td>클레임·현장불량</td><td><code>claims</code></td><td>COPQ 품질비용</td><td><code>copq</code></td></tr>
+      <tr><td>측정기 교정</td><td><code>calibration</code></td><td>공급자 평가</td><td><code>supplierScorecard</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ====== 6. 타부서 ====== -->
+<section id="etc">
+  <h2 class="c">⑥ 타 부서 보완 (요약)</h2>
+  <p class="sub">생산만 채우면 균형이 깨집니다. 부서별 최소 엔티티(대장 포함).</p>
+  <table>
+    <thead><tr><th>부서</th><th>보완 모듈/대장</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dept d-qual">품질부</span></td><td>품질관리대장·측정기대장·부적합/8D·클레임·4M·교정·내부심사/LPA</td></tr>
+      <tr><td><span class="dept d-tech">생산기술부</span></td><td>설비대장·금형대장·표준원가·기술개발/비전검사</td></tr>
+      <tr><td><span class="dept d-cost">원가관리부</span></td><td>실적원가집계·원가차이·로스/COPQ <span style="color:var(--dim)">(3주체 소유권 정리 필요)</span></td></tr>
+      <tr><td><span class="dept d-admin">관리부</span></td><td>인력마스터(<b>비자만료</b>)·근태·자금/수금·교육훈련대장</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="part">PART D · 통합 (연계 · 데이터)</div>
+
+<!-- ====== 7. 연계표 ====== -->
+<section id="link">
+  <h2>⑦ 부서 × 프로세스 연계표 (요약)</h2>
+  <p class="sub">"누가 무슨 문서를 → 누구에게 → 어떤 컬렉션에 → 무엇이 자동으로"</p>
+  <table>
+    <thead><tr><th>단계</th><th>주관</th><th>문서·데이터</th><th>컬렉션</th><th>트리거</th></tr></thead>
+    <tbody>
+      <tr><td>수주·APQP</td><td><span class="dept d-admin">영업</span><span class="dept d-tech">기술</span></td><td>수주·FMEA·관리계획</td><td><code>salesOrders</code> <code>apqpProjects</code></td><td>PPAP 게이트</td></tr>
+      <tr><td>계획·MRP</td><td><span class="dept d-prod">생산관리</span></td><td>생산계획·자재소요</td><td><code>productionPlans</code> <code>mrp</code></td><td>작업지시+발주</td></tr>
+      <tr><td>입고·검사</td><td><span class="dept d-qual">품질</span></td><td>수입검사성적</td><td><code>incomingInspections</code></td><td>합격→재고+Lot</td></tr>
+      <tr><td>사출·조립</td><td><span class="dept d-prod">생산운영</span></td><td>작업지시·실적</td><td><code>workOrders</code> <code>productionResults</code></td><td>자재차감·Lot·금형타발</td></tr>
+      <tr><td>공정검사</td><td><span class="dept d-qual">품질</span></td><td>공정검사성적</td><td><code>processInspections</code></td><td>Cpk·PPM</td></tr>
+      <tr><td>완제품·출하</td><td><span class="dept d-qual">품질</span><span class="dept d-prod">생산</span></td><td>출하검사·출하전표</td><td><code>finalInspections</code> <code>shipments</code></td><td>완제품재고↓·매출</td></tr>
+      <tr><td>사후·클레임</td><td><span class="dept d-qual">QM</span></td><td>클레임·8D</td><td><code>claims</code> <code>capa</code></td><td>역추적·CAPA·COPQ</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ====== 8. 연결고리 ====== -->
+<section id="chain">
+  <h2>⑧ 데이터 연결고리 (핵심 8 + 대장 3)</h2>
+  <table>
+    <thead><tr><th>#</th><th>연결</th><th>효과</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>작업지시 → 자재차감</td><td>BOM만큼 원자재↓</td></tr>
+      <tr><td>2</td><td>생산실적 → 수주상태</td><td>충족률·납기 갱신</td></tr>
+      <tr><td>3</td><td>계획변경 → MRP재계산</td><td>발주 재산출</td></tr>
+      <tr><td>4</td><td>출하 → 완제품재고</td><td>재고↓·매출</td></tr>
+      <tr><td>5</td><td>검사성적 → SPC(Cpk)</td><td>공정능력 자동산출</td></tr>
+      <tr><td>6</td><td>부적합 → 8D·CAPA·COPQ</td><td>시정조치·손실집계</td></tr>
+      <tr><td>7</td><td>생산실적 → Lot추적성</td><td>역추적 계보</td></tr>
+      <tr><td>8</td><td>생산실적 → 금형 cumShot</td><td>금형수명 자동누적·알림</td></tr>
+      <tr><td>9</td><td>설비이력 → 가동률/MTBF</td><td>대시보드 자동집계</td></tr>
+      <tr><td>10</td><td>교정만료 → 검사잠금</td><td>만료 측정기 사용차단(IATF)</td></tr>
+      <tr><td>11</td><td>비자만료 → 경영 알림</td><td>안전·법규 사전경고</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>원칙:</b> 단일 마스터키·비파괴 저장 유지 + "저장 시 자동실행" 로직을 한 곳에 모음(분산 금지).</div>
+</section>
+
+<!-- ====== 9. 데이터 모델 ====== -->
+<section id="data">
+  <h2>⑨ 전체 데이터 모델 + 저장계층 매핑</h2>
+  <table>
+    <thead><tr><th>구분</th><th>컬렉션</th><th>저장 TIER</th></tr></thead>
+    <tbody>
+      <tr><td><b>마스터</b></td><td><code>items boms equipments molds gages customers suppliers employees stdCosts controlPlans codeTable</code></td><td>TIER 1</td></tr>
+      <tr><td><b>트랜잭션</b></td><td><code>salesOrders productionPlans workOrders productionResults mrp purchaseOrders inventory shipments lotTraceability</code></td><td>TIER 1</td></tr>
+      <tr><td><b>관리대장</b></td><td><code>moldRegister equipRegister gageRegister qualityRegister changeControl trainingRegister docRegister safetyRegister</code> (각 마스터+이력)</td><td>TIER 1 + <span style="color:var(--store)">첨부 TIER 2/3</span></td></tr>
+      <tr><td><b>IATF/품질</b></td><td><code>apqpProjects fmea ppap msaStudies spcData calibration nonconformities capa claims internalAudits layeredAudits copq supplierScorecard</code></td><td>TIER 1 + <span style="color:var(--store)">성적서 TIER 3</span></td></tr>
+      <tr><td><b>경영</b></td><td><code>qualityObjectives managementReview kpiSnapshots decisionInbox</code></td><td>TIER 1</td></tr>
+      <tr><td><b>이미지/문서</b></td><td>금형·설비·불량 사진 / 도면·성적서·PPAP·작업표준서</td><td><span style="color:var(--store)">TIER 2 (IndexedDB) · TIER 3 (파일참조)</span></td></tr>
+    </tbody>
+  </table>
+  <div class="note g"><b>정합성 3원칙:</b> ① 단일 마스터키·비파괴 저장 ② 마스터·코드 먼저 ③ 연결고리는 한 곳에서. + <b>저장원칙: 데이터엔 참조ID/경로만.</b></div>
+</section>
+
+<div class="part">PART E · 활용 (AI · 대시보드)</div>
+
+<!-- ====== 10. AI ====== -->
+<section id="ai">
+  <h2>⑩ AI(Claude) 로드맵</h2>
+  <p class="sub"><b>데이터 먼저, AI 나중.</b> 단계적으로.</p>
+  <div class="ai-steps">
+    <div class="ai-step"><h4>1단계 분류/요약</h4><ul><li>정지·불량·클레임 자동분류</li><li>다국어 작업표준서·안전공지</li><li>일일 경영브리핑·8D 초안</li></ul></div>
+    <div class="ai-step"><h4>2단계 예측/추천</h4><ul><li>발주시점 추천</li><li>금형수명·설비고장 예지</li><li>Cpk·납기 위험 경보</li></ul></div>
+    <div class="ai-step"><h4>3단계 자동화</h4><ul><li>생산일정 스케줄링</li><li>원가차이 자동설명</li><li>경영검토 자동집계</li></ul></div>
+  </div>
+  <div class="note"><b>지금 바로:</b> 현장 100% 외국인 → 다국어 작업표준서·안전공지 자동생성이 데이터 없이도 효과 큼.</div>
+</section>
+
+<!-- ====== 11. 대시보드 ====== -->
+<section id="dash">
+  <h2 class="m">⑪ 경영자 대시보드 (코크핏 · 요약)</h2>
+  <p class="sub">의사결정 우선순위 KPI + 부서 균형 + IATF/대장 알림. 이 화면이 곧 IATF 경영검토 입력.</p>
+  <div class="cockpit">
+    <div class="prio" style="margin-bottom:12px">
+      <div class="pk g"><div class="pl">안전·법규</div><div class="pv">142일</div><div class="ps">비자만료 2명</div></div>
+      <div class="pk r"><div class="pl">품질</div><div class="pv">3,200</div><div class="ps">Cpk&lt;1.33: 5</div></div>
+      <div class="pk y"><div class="pl">납기</div><div class="pv">97%</div><div class="ps">임박 2건</div></div>
+      <div class="pk g"><div class="pl">원가</div><div class="pv">+1.2%</div><div class="ps">로스 양호</div></div>
+      <div class="pk y"><div class="pl">생산성 OEE</div><div class="pv">82%</div><div class="ps">호스조립 79%</div></div>
+    </div>
+    <table>
+      <thead><tr><th>부서 균형(🟢≥100·🟡≥95·🔴&lt;95)</th><th>대장·IATF 알림</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="sig s-g"></span> 생산 🟢 &nbsp; <span class="sig s-r"></span> 품질 <span class="cr">🔴</span> &nbsp; <span class="sig s-y"></span> 생기 <span class="cy">🟡</span><br>
+            <span class="sig s-g"></span> 원가 🟢 &nbsp; <span class="sig s-y"></span> 관리 <span class="cy">🟡</span> &nbsp; <span class="sig s-g"></span> 안전·ESG 🟢
+          </td>
+          <td>
+            <span class="cr">●</span> 측정기 교정만료 4건 &nbsp; <span class="cr">●</span> 금형 수명초과 임박 1건<br>
+            <span class="cr">●</span> 비자만료 2명(D-21,30) &nbsp; <span class="cy">●</span> PPAP 진행 3 · 미해결 8D 2<br>
+            <span class="cy">●</span> MRP 자재부족 3건 · 설비 PM도래 2건
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note m" style="border-left-color:var(--admin)"><b style="color:var(--admin)">설계 포인트:</b> 대시보드는 별도 데이터를 만들지 않고 각 대장·트랜잭션을 <code>kpiSnapshots</code>로 집계만 합니다. <b>현장 입력·대장 관리가 살아야 이 화면이 진짜</b>입니다.</div>
+</section>
+
+<footer>
+  ㈜승정 ERP 종합 설계서 v3 · 정보기준/코드체계 · 데이터·이미지·문서 분리 저장 · 관리대장(금형/설비/측정기/품질 외) · 생산·IATF·대시보드 ·
+  의사결정 우선순위(안전·법규 &gt; 품질 &gt; 납기 &gt; 원가 &gt; 생산성) · 현장 100% 외국인 · 인쇄 A4 가로
+</footer>
+
+</div>
+</body>
+</html>

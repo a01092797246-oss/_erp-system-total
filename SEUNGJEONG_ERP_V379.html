@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>승정 ERP V379 · 혼합형(v378 + REV25 통합)</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --panel3:#21262d;
+    --border:#30363d; --text:#e6edf3; --muted:#8b949e; --dim:#6e7681; --accent:#58a6ff;
+    --flow:#58a6ff; --auto:#3fb950; --block:#f85149; --base:#8b949e;
+    --ok:#3fb950; --warn:#d29922; --danger:#f85149;
+    --both:#3fb950; --v378:#ffb060; --rev:#58a6ff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:14px; line-height:1.45;}
+  .app{display:flex; min-height:100vh;}
+  aside{width:248px; background:var(--panel); border-right:1px solid var(--border); flex-shrink:0; position:sticky; top:0; height:100vh; overflow-y:auto;}
+  aside .brand{padding:13px 14px 10px; border-bottom:1px solid var(--border);}
+  aside .brand b{font-size:16px;} aside .brand span{font-size:10px; color:var(--dim); font-family:"JetBrains Mono",monospace;}
+  .navgrp .gh{display:flex; align-items:center; gap:7px; padding:7px 13px; font-size:11px; font-weight:800; color:var(--muted); cursor:pointer; user-select:none;}
+  .navgrp .gh .gdot{width:9px;height:9px;border-radius:3px;} .navgrp .gh .gtog{margin-left:auto;font-size:9px;color:var(--dim);}
+  .navitem{display:flex; align-items:center; gap:7px; padding:5px 13px 5px 28px; font-size:12px; color:var(--text); cursor:pointer; text-decoration:none;}
+  .navitem:hover{background:var(--panel2);}
+  .navitem.on{background:var(--panel3); border-left:3px solid var(--accent); padding-left:25px;}
+  .navitem .o{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .navitem .pl{font-size:8.5px; color:var(--warn); margin-left:auto;}
+  main{flex:1; min-width:0;}
+  topbar{display:flex; align-items:center; gap:12px; padding:10px 18px; border-bottom:1px solid var(--border); background:var(--panel); position:sticky; top:0; z-index:20;}
+  topbar .pri{font-size:11px; color:var(--muted);} topbar .pri b{color:var(--text);}
+  topbar .right{margin-left:auto; display:flex; align-items:center; gap:8px;}
+  select.role{padding:6px 9px; border-radius:7px; border:1px solid var(--border); background:var(--panel3); color:var(--text); font-size:12px;}
+  .content{padding:20px 22px 60px; max-width:1200px;}
+  h2.scr{font-size:18px; margin:0 0 4px; display:flex; align-items:center; gap:9px; flex-wrap:wrap;}
+  .gbadge{font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px;}
+  .otag{font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:6px;}
+  .o-both{background:rgba(63,185,80,.16); color:var(--both);} .o-v378{background:rgba(255,176,96,.16); color:var(--v378);} .o-rev{background:rgba(88,166,255,.16); color:var(--rev);}
+  .scode{font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--dim);}
+  .scrsub{color:var(--muted); font-size:12.5px; margin:0 0 14px;}
+  .cards{display:flex; gap:12px; flex-wrap:wrap; margin:6px 0 18px;}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:13px 16px; min-width:128px;}
+  .card .lbl{font-size:11px; color:var(--muted);} .card .val{font-size:23px; font-weight:800; margin-top:3px;}
+  .card .val.ok{color:var(--ok);} .card .val.warn{color:var(--warn);} .card .val.danger{color:var(--danger);}
+  .linkbox{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 16px;}
+  .lk{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 13px;}
+  .lk h4{margin:0 0 7px; font-size:12px; color:var(--muted);}
+  .lk .row{display:flex; align-items:center; gap:7px; font-size:11.5px; padding:3px 0;}
+  .mtag{font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:700; color:#fff; border-radius:5px; padding:1px 6px; white-space:nowrap;}
+  .ktag{font-family:"JetBrains Mono",monospace; font-size:9px; font-weight:700; padding:1px 5px; border-radius:4px;}
+  .k-flow{background:rgba(88,166,255,.16);color:var(--flow);} .k-auto{background:rgba(63,185,80,.16);color:var(--auto);}
+  .k-block{background:rgba(248,81,73,.16);color:var(--block);} .k-base{background:rgba(139,148,158,.18);color:var(--base);}
+  .lk .desc{color:var(--muted);}
+  .sec{background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:14px 16px; margin:0 0 16px;}
+  .sec h3{margin:0 0 10px; font-size:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .sec h3 .cnt{font-size:11px; color:var(--dim); font-weight:400;}
+  table{width:100%; border-collapse:collapse; font-size:12px;}
+  th,td{border:1px solid var(--border); padding:6px 8px; text-align:left; vertical-align:middle;}
+  th{background:var(--panel3); font-size:10.5px; font-weight:700; white-space:nowrap;}
+  td{background:var(--panel);} tr:hover td{background:var(--panel2);}
+  td.num,th.num{text-align:right; font-family:"JetBrains Mono",monospace;}
+  .scrollx{overflow-x:auto;}
+  .pill{font-size:10px; font-weight:700; padding:2px 8px; border-radius:11px;}
+  .p-prog{background:rgba(210,153,34,.16);color:var(--warn);} .p-done{background:rgba(63,185,80,.16);color:var(--ok);}
+  .p-pass{background:rgba(63,185,80,.16);color:var(--ok);} .p-fail{background:rgba(248,81,73,.16);color:var(--danger);}
+  .lowstock{color:var(--danger);font-weight:700;}
+  .btn{font-size:12px; padding:6px 12px; border-radius:7px; border:1px solid var(--border); background:var(--panel3); color:var(--text); cursor:pointer;}
+  .btn:hover{border-color:var(--accent);} .btn.pri{background:#1f6feb;border-color:#1f6feb;color:#fff;} .btn.ok{background:#238636;border-color:#238636;color:#fff;}
+  .btn.sm{padding:3px 9px;font-size:11px;} .btn.dgr{color:var(--danger);border-color:#5c2326;}
+  .toolrow{display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px;}
+  .fld{display:flex; flex-direction:column; gap:3px;}
+  .fld label{font-size:11px; color:var(--muted);}
+  .fld input,.fld select{padding:6px 9px; border-radius:7px; border:1px solid var(--border); background:var(--panel3); color:var(--text); font:inherit; font-size:12.5px;}
+  .empty{color:var(--dim); font-size:12.5px; padding:14px; text-align:center;}
+  .note{background:var(--panel2); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; padding:10px 14px; font-size:12px; color:var(--muted); margin:14px 0;}
+  .note b{color:var(--accent);} .note.warn{border-left-color:var(--warn);} .note.warn b{color:var(--warn);}
+  .flowmap{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px;}
+  .flowmap .n{border:1px solid var(--border); border-radius:7px; padding:4px 9px; background:var(--panel3);} .flowmap .ar{color:var(--accent); font-weight:800;}
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#238636; color:#fff; padding:9px 18px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:100;}
+  .toast.show{opacity:1;} .toast.err{background:#b91c1c;}
+  @media (max-width:860px){ aside{position:fixed;left:-260px;transition:left .2s;z-index:50;} aside.open{left:0;} .linkbox{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side">
+    <div class="brand"><b>승정 ERP <span style="color:var(--accent)">V379</span></b><br><span>혼합형 · v378 + REV25 통합</span></div>
+    <div id="nav"></div>
+  </aside>
+  <main>
+    <topbar>
+      <button class="btn sm" id="mbtn" style="display:none" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
+      <span class="pri">우선순위 <b>안전·법규 &gt; 품질 &gt; 납기 &gt; 원가 &gt; 생산성</b></span>
+      <div class="right">
+        <button class="btn sm" onclick="importV378()">v378 데이터 불러오기</button>
+        <select class="role" id="role" onchange="setRole(this.value)">
+          <option>대표이사</option><option>관리자</option><option>생산</option><option>품질</option><option>관리</option><option>조회</option>
+        </select>
+      </div>
+    </topbar>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ===================================================================
+   승정 ERP V379 — v378(기능중심 13모듈/65컬렉션) + REV25(흐름중심 19모듈/50연계)
+   를 중복 제거해 통합한 경량 혼합형. v378 실제 컬렉션명·필드 사용(데이터 호환),
+   base64 52MB 제거. 핵심 흐름은 실제 동작.
+   =================================================================== */
+const NAV=[
+ {g:'대시보드', color:'#7ab8ff', sc:[
+   {id:'dashboard', name:'경영 대시보드', v378:'dashboard', origin:'v378', impl:'home'},
+   {id:'field_dash', name:'현장 대시보드', v378:'field_dash', origin:'v378', impl:'dash'},
+   {id:'analysis', name:'★ 통합 분석(혼합 내역)', origin:'rev', impl:'analysis'},
+ ]},
+ {g:'생산 흐름(코어)', color:'#ffb060', sc:[
+   {id:'sales_customer', name:'고객관리', v378:'sales_customer', rev:'m02', col:'CUST_DATA', origin:'both', impl:'preview'},
+   {id:'sales_order', name:'영업·수주', v378:'sales_order', rev:'m02', col:'SALES_ORDERS', origin:'both', impl:'sales'},
+   {id:'prod_plan', name:'생산계획', v378:'prod_plan', rev:'m02', col:'PROD_PLAN', origin:'both', impl:'preview'},
+   {id:'prod_wo', name:'작업지시', v378:'prod_wo', rev:'m03', col:'WO_LIST', origin:'both', impl:'wo'},
+   {id:'prod_term', name:'생산실적', v378:'prod_term', rev:'m04', col:'PROD_RESULT', origin:'both', impl:'result'},
+   {id:'prod_dash', name:'생산현황·OEE', v378:'prod_dash', rev:'m05', origin:'both', impl:'dash'},
+   {id:'prod_lot', name:'LOT 추적', v378:'prod_lot', col:'LOTDB', origin:'v378', impl:'preview'},
+   {id:'sales_ship', name:'출하관리', v378:'sales_ship', rev:'m07', col:'SHIP_DATA', origin:'both', impl:'ship'},
+   {id:'sales_rev', name:'매출관리', v378:'sales_rev', origin:'v378', impl:'preview'},
+ ]},
+ {g:'품질 관리', color:'#8ad98a', sc:[
+   {id:'qual_gauge', name:'측정기 관리', v378:'qual_gauge', rev:'m06', col:'GAUGEREG', origin:'both', impl:'preview'},
+   {id:'qual_std', name:'검사기준서', v378:'qual_std', rev:'m06', col:'QSTD', origin:'both', impl:'preview'},
+   {id:'qual_insp', name:'검사(합격/불합격)', rev:'m06', col:'INSP', origin:'both', impl:'quality'},
+   {id:'qual_defect', name:'부적합', v378:'qual_defect', col:'DEF_DATA', origin:'v378', impl:'preview'},
+   {id:'qual_capa', name:'CAPA/8D', v378:'qual_capa', col:'CAPADATA', origin:'v378', impl:'preview'},
+   {id:'qual_spc', name:'SPC', v378:'qual_spc', col:'SPCFILES', origin:'v378', impl:'preview'},
+   {id:'qual_vision', name:'비전 AI 검사', rev:'m11', origin:'rev', plan:1, impl:'plan'},
+ ]},
+ {g:'자재·물류', color:'#6fcfe6', sc:[
+   {id:'mat_vendor', name:'공급사', v378:'mat_vendor', col:'VENDOR_LIST', origin:'both', impl:'preview'},
+   {id:'mat_stock', name:'자재 재고', v378:'mat_stock', rev:'m07', col:'MAT_STOCK_DATA', origin:'both', impl:'material'},
+   {id:'mat_mrp', name:'MRP·발주', v378:'mat_mrp', col:'PO_LIST', origin:'both', impl:'preview'},
+   {id:'mat_grn', name:'입고검수', v378:'mat_grn', col:'GRN_LIST', origin:'v378', impl:'preview'},
+   {id:'logi', name:'물류·창고(WMS)', rev:'m10', origin:'rev', plan:1, impl:'plan'},
+ ]},
+ {g:'설비·금형', color:'#c9a6ff', sc:[
+   {id:'equip_list', name:'설비대장', v378:'equip_list', rev:'m08', col:'EQREG', origin:'both', impl:'preview'},
+   {id:'equip_pm', name:'예방보전(PM)', v378:'equip_pm', col:'PMDATA', origin:'both', impl:'preview'},
+   {id:'mold_list', name:'금형대장', v378:'mold_list', rev:'m09', col:'MOLD_LIST', origin:'both', impl:'preview'},
+   {id:'mold_shot', name:'타발 관리', v378:'mold_shot', rev:'m09', col:'SHOT_LOG', origin:'both', impl:'preview'},
+ ]},
+ {g:'원가·회계', color:'#ff9bbb', sc:[
+   {id:'cost_sum', name:'원가관리(집계)', v378:'cost_report', rev:'m16', origin:'both', impl:'cost'},
+   {id:'acc_v', name:'전표', v378:'acc_v', rev:'m19', origin:'both', impl:'preview'},
+   {id:'acc_apar', name:'채권·채무', v378:'acc_apar', rev:'m19', origin:'both', impl:'preview'},
+ ]},
+ {g:'인사·안전', color:'#ffd24d', sc:[
+   {id:'hr_emp', name:'사원(외국인)', v378:'hr_emp', rev:'m18', col:'WORKER_CODES', origin:'both', impl:'preview'},
+   {id:'hr_attend', name:'근태', v378:'hr_attend', rev:'m18', origin:'both', impl:'plan'},
+   {id:'safe_check', name:'안전점검', v378:'safe_check', rev:'m17', origin:'both', impl:'plan'},
+   {id:'safe_esg', name:'ESG', v378:'safe_esg', rev:'m17', origin:'both', impl:'plan'},
+ ]},
+ {g:'기반·시스템', color:'#aab2bd', sc:[
+   {id:'sys_item', name:'품목 마스터', v378:'sys_item', rev:'m01', col:'ITEMS', origin:'both', impl:'master_item'},
+   {id:'sys_bom', name:'BOM', v378:'sys_bom', rev:'m01', col:'BOM_DATA', origin:'both', impl:'master_bom'},
+   {id:'sys_user', name:'사용자·권한', v378:'sys_user', rev:'m13', col:'USER_LIST', origin:'both', impl:'preview'},
+   {id:'sys_i18n', name:'다국어', v378:'sys_i18n', rev:'m13', col:'I18N_TERMS', origin:'both', impl:'preview'},
+   {id:'sys_log', name:'접근 로그', v378:'sys_log', col:'ACCESS_LOG', origin:'v378', impl:'preview'},
+   {id:'infra', name:'데이터 인프라', rev:'m12', origin:'rev', plan:1, impl:'plan'},
+   {id:'ai', name:'AI 관리', rev:'m14', origin:'rev', plan:1, impl:'plan'},
+ ]},
+];
+const LINKS=[
+ ['sales_order','prod_wo','flow','수주 → 작업지시'],['sys_bom','prod_wo','base','BOM·금형 자동연결'],
+ ['mold_list','prod_wo','base','금형 수명·보전 반영'],['prod_wo','prod_term','flow','지시 → 생산실적'],
+ ['prod_term','qual_insp','flow','공정 검사 의뢰'],['qual_insp','sales_ship','block','검사 미합격 → 출하 차단'],
+ ['prod_term','mat_stock','auto','실적 → 자재 BOM 차감'],['prod_term','sales_order','auto','납품 ≥ 수주 → 완납'],
+ ['prod_term','mold_shot','auto','생산 → 금형 쇼트 누적'],['prod_term','prod_dash','flow','실적 → 현황·OEE'],
+ ['prod_term','cost_sum','auto','실적 → 실제원가'],['qual_insp','cost_sum','auto','불량 → 품질비용(COPQ)'],
+ ['sys_item','cost_sum','base','BOM → 표준원가'],['hr_emp','prod_term','flow','작업자 → 생산 투입'],
+ ['hr_emp','cost_sum','auto','근태 → 노무비'],['equip_list','prod_dash','flow','설비 가동률 → OEE'],
+ ['safe_check','prod_dash','flow','안전지표 → 대시보드'],['mat_stock','prod_wo','auto','재고차감 → 계획조정'],
+ ['sales_order','acc_v','flow','매출 → 전표'],['cost_sum','acc_v','auto','원가 → 회계'],
+];
+const KN={flow:'흐름',auto:'자동',block:'차단',base:'기준'};
+const screenById={}; NAV.forEach(g=>g.sc.forEach(s=>{s._g=g; screenById[s.id]=s;}));
+
+const DB={
+  KEY:'SEUNGJEONG_V379_DB', _d:null,
+  load(){ if(this._d)return this._d; try{this._d=JSON.parse(localStorage.getItem(this.KEY))||{};}catch(e){this._d={};} return this._d; },
+  save(){ try{localStorage.setItem(this.KEY,JSON.stringify(this._d));}catch(e){toast('저장 실패: '+e.message,1);} },
+  all(c){ const d=this.load(); return Array.isArray(d[c])?d[c]:[]; },
+  raw(c){ return this.load()[c]; },
+  set(c,a){ this.load()[c]=a; this.save(); },
+  add(c,r){ const d=this.load(); (Array.isArray(d[c])?d[c]:(d[c]=[])).push(r); this.save(); return r; },
+  remove(c,i){ const d=this.load(); if(Array.isArray(d[c])) d[c].splice(i,1); this.save(); },
+  seedIfEmpty(){
+    const d=this.load(); if(d.__seeded) return;
+    d.ITEMS=[{pn:'PN-1001',name:'프론트 범퍼 브라켓',car:'XX1',unit:'EA'},{pn:'PN-1002',name:'호스 ASSY',car:'YY2',unit:'EA'}];
+    d.BOM_DATA=[{pn:'PN-1001',mat:'MAT-A',qty:2},{pn:'PN-1001',mat:'MAT-B',qty:1},{pn:'PN-1002',mat:'MAT-C',qty:1}];
+    d.MAT_STOCK_DATA=[{pn:'MAT-A',name:'PP 수지',qty:1000,safe:200,unit:'kg',cost:3000},{pn:'MAT-B',name:'인서트 너트',qty:800,safe:150,unit:'EA',cost:120},{pn:'MAT-C',name:'고무 호스',qty:300,safe:100,unit:'m',cost:800}];
+    d.CUST_DATA=[{code:'C01',name:'현대모비스',pay:'월말'},{code:'C02',name:'만도',pay:'45일'}];
+    d.WORKER_CODES=[['2041','Sok Phea','캄보디아','수직사출','2호기'],['2042','Nguyen Van A','베트남','호스조립','-'],['2043','Somsak','태국','BODY조립','-']];
+    d.MOLD_LIST=[{no:'MD-01',part:'PN-1001',warr:500000,shot:120000,status:'사용'},{no:'MD-02',part:'PN-1002',warr:300000,shot:80000,status:'사용'}];
+    d.SALES_ORDERS=[{no:'SO-1001',cust:'C01',pn:'PN-1001',qty:500,done:0,due:'2026-07-10',status:'진행'}];
+    d.WO_LIST=[]; d.PROD_RESULT=[]; d.INSP=[]; d.SHIP_DATA=[];
+    d.__seeded=true; this.save();
+  }
+};
+function $(id){return document.getElementById(id);}
+function esc(s){return (s==null?'':''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function uid(p){return p+'-'+(Date.now()%1000000);}
+function now(){return new Date().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function num(v){v=+v||0;return v.toLocaleString('ko-KR');}
+function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2000);}
+function itemName(pn){const a=DB.all('ITEMS').find(i=>i.pn===pn);return a?a.name:'';}
+function bomOf(pn){return DB.all('BOM_DATA').filter(b=>b.pn===pn);}
+function order(no){return DB.all('SALES_ORDERS').find(o=>o.no===no);}
+function wo(no){return DB.all('WO_LIST').find(w=>w.no===no);}
+function latestInsp(pn){const a=DB.all('INSP').filter(i=>i.pn===pn);return a.length?a[a.length-1]:null;}
+function linksIn(id){return LINKS.filter(l=>l[1]===id);}
+function linksOut(id){return LINKS.filter(l=>l[0]===id);}
+
+let ROLE='대표이사';
+const RG={'대표이사':'*','관리자':'*','조회':'*','생산':['생산 흐름(코어)','자재·물류','설비·금형','대시보드'],'품질':['품질 관리','생산 흐름(코어)','대시보드'],'관리':['원가·회계','인사·안전','기반·시스템','대시보드']};
+function allowG(g){const a=RG[ROLE];return a==='*'||a.includes(g);}
+function readOnly(){return ROLE==='조회';}
+function setRole(r){ROLE=r;renderNav();route();toast('역할: '+r);}
+
+let openG=new Set(NAV.map(g=>g.g));
+function renderNav(){
+  const cur=(location.hash||'#dashboard').slice(1); let h='';
+  NAV.forEach((g,gi)=>{
+    if(!allowG(g.g))return; const op=openG.has(g.g);
+    h+='<div class="navgrp"><div class="gh" onclick="tg('+gi+')"><span class="gdot" style="background:'+g.color+'"></span>'+esc(g.g)+'<span class="gtog">'+(op?'▾':'▸')+'</span></div>';
+    if(op) g.sc.forEach(s=>{ const oc=s.origin==='both'?'var(--both)':s.origin==='v378'?'var(--v378)':'var(--rev)';
+      h+='<a class="navitem '+(cur===s.id?'on':'')+'" href="#'+s.id+'"><span class="o" style="background:'+oc+'"></span>'+esc(s.name)+(s.plan?'<span class="pl">예정</span>':'')+'</a>'; });
+    h+='</div>';
+  });
+  $('nav').innerHTML=h;
+}
+function tg(gi){const k=NAV[gi];if(!k)return;if(openG.has(k.g))openG.delete(k.g);else openG.add(k.g);renderNav();}
+
+function linkPanel(id){
+  const ins=linksIn(id),outs=linksOut(id);
+  const row=(l,d)=>{const o=d==='in'?l[0]:l[1];const s=screenById[o];return '<div class="row"><span class="mtag" style="background:'+(s?s._g.color:'#555')+'">'+(s?esc(s.name):o)+'</span><span class="ktag k-'+l[2]+'">'+KN[l[2]]+'</span><span class="desc">'+esc(l[3])+'</span></div>';};
+  const block=(arr,d)=>arr.length?arr.map(l=>row(l,d)).join(''):'<div class="desc" style="font-size:11px;color:var(--dim)">없음</div>';
+  return '<div class="linkbox"><div class="lk"><h4>← 들어오는 연계 ('+ins.length+')</h4>'+block(ins,'in')+'</div><div class="lk"><h4>→ 나가는 연계 ('+outs.length+')</h4>'+block(outs,'out')+'</div></div>';
+}
+function head(s,sub){
+  const oc=s.origin==='both'?'o-both':s.origin==='v378'?'o-v378':'o-rev';
+  const olabel=s.origin==='both'?'공통(v378·REV25)':s.origin==='v378'?'v378 전용':'REV25 전용';
+  return '<h2 class="scr"><span class="gbadge" style="background:'+s._g.color+'22;color:'+s._g.color+'">'+esc(s._g.g)+'</span>'+esc(s.name)+
+    '<span class="otag '+oc+'">'+olabel+'</span>'+(s.v378?'<span class="scode">v378:'+s.v378+'</span>':'')+(s.col?'<span class="scode">'+s.col+'</span>':'')+(s.plan?'<span class="pl" style="color:var(--warn);font-size:11px">설계예정</span>':'')+'</h2>'+
+    (sub?'<p class="scrsub">'+sub+'</p>':'');
+}
+
+function route(){
+  const id=(location.hash||'#dashboard').slice(1); renderNav();
+  const s=screenById[id];
+  $('content').innerHTML = s ? renderScreen(s) : renderScreen(screenById['dashboard']);
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+function renderScreen(s){
+  switch(s.impl){
+    case 'home': return renderHome();
+    case 'analysis': return renderAnalysis();
+    case 'sales': return renderSales(s);
+    case 'wo': return renderWO(s);
+    case 'result': return renderResult(s);
+    case 'quality': return renderQuality(s);
+    case 'ship': return renderShip(s);
+    case 'material': return renderMaterial(s);
+    case 'cost': return renderCost(s);
+    case 'dash': return renderDash(s);
+    case 'master_item': return renderMasterItem(s);
+    case 'master_bom': return renderMasterBom(s);
+    case 'preview': return renderPreview(s);
+    case 'plan': return renderPlan(s);
+    default: return renderPreview(s);
+  }
+}
+function kpis(){
+  const so=DB.all('SALES_ORDERS'),pr=DB.all('PROD_RESULT'),mat=DB.all('MAT_STOCK_DATA');
+  const g=pr.reduce((s,r)=>s+(+r.goodQty||0),0),de=pr.reduce((s,r)=>s+(+r.defectQty||0),0);
+  return {soN:so.length,good:g,defRate:(g+de)?de/(g+de)*100:0,fill:so.length?so.filter(o=>o.status==='완납').length/so.length*100:0,low:mat.filter(m=>(+m.qty)<(+m.safe)).length,fail:DB.all('INSP').filter(i=>i.result==='불합격').length};
+}
+function card(l,v,c){return '<div class="card"><div class="lbl">'+l+'</div><div class="val '+(c||'')+'">'+v+'</div></div>';}
+function renderHome(){
+  const k=kpis();
+  let h='<h2 class="scr">경영 대시보드 <span class="otag o-rev">V379 혼합형</span></h2><p class="scrsub">v378(기능중심)과 REV25(흐름중심)를 중복 제거해 통합. 핵심 흐름은 실제 동작합니다.</p>';
+  h+='<div class="cards">'+card('수주',k.soN)+card('생산 양품',k.good)+card('불량률',k.defRate.toFixed(1)+'%',k.defRate>3?'danger':'ok')+card('완납률',k.fill.toFixed(0)+'%','ok')+card('자재부족',k.low,k.low?'warn':'ok')+card('검사 불합격',k.fail,k.fail?'danger':'ok')+'</div>';
+  h+='<div class="sec"><h3>핵심 연계 흐름 (실제 동작)</h3><div class="flowmap"><span class="n">수주</span><span class="ar">→</span><span class="n">작업지시</span><span class="ar">→</span><span class="n">생산실적</span><span class="ar">⟶자동⟶</span><span class="n">자재차감</span><span class="n">완납</span><span class="n">금형쇼트</span><span class="n">원가</span></div>'+
+    '<div class="flowmap" style="margin-top:9px"><span class="n">품질검사</span><span class="ar" style="color:var(--danger)">⟶차단⟶</span><span class="n">미합격 시 출하 불가</span></div>'+
+    '<div class="note"><b>체험:</b> 영업·수주에서 "작업지시" → 작업지시에서 "실적입력" → 생산실적 저장(자재·완납·원가 자동) → 출하 시도(차단) → 품질에서 합격 → 출하 성공.</div></div>';
+  h+='<div class="note warn"><b>데이터:</b> 상단 "v378 데이터 불러오기"로 실가동 데이터(작업지시 793·BOM 289·검사기준 153 등)를 이 화면에 불러올 수 있습니다(읽기 전용 복사, v378 원본 안전).</div>';
+  return h;
+}
+function renderAnalysis(){
+  let h='<h2 class="scr">★ 통합 분석 — 혼합·중복제외 내역</h2><p class="scrsub">v378과 REV25를 어떻게 합치고 무엇을 중복 제거했는지.</p>';
+  h+='<div class="cards">'+card('v378 모듈',13)+card('v378 컬렉션',65)+card('REV25 모듈',19)+card('REV25 연계',50)+card('V379 통합화면',Object.keys(screenById).length)+'</div>';
+  const map=[
+    ['생산 (prod)','prod','m02·m03·m04·m05','분할: 생산계획·작업지시·생산실적·생산현황 (흐름 명확화)'],
+    ['영업 (sales)','sales','m02·m07','수주·고객·출하·매출. 출하는 자재·물류와 공유'],
+    ['품질 (qual)','qual','m06·m11','공통 병합. 비전 AI 검사(m11)는 신규 골격'],
+    ['자재 (mat)','mat','m07·m10','공통 병합. 물류·창고(m10)는 신규 골격'],
+    ['설비 (equip)','equip','m08','공통 병합'],
+    ['금형 (mold)','mold','m09','공통 병합'],
+    ['원가 (cost)','cost','m16','공통 병합'],
+    ['인사 (hr)','hr','m18','공통 병합'],
+    ['회계 (acc)','acc','m19','공통 병합'],
+    ['안전 (safe)','safe','m17','공통 병합'],
+    ['시스템 (sys)','sys','m01·m13·m12·m14·m15','분할: 기준정보·시스템관리·데이터인프라·AI관리·공통유틸'],
+    ['대시보드','dashboard·field_dash','—','경영·현장 대시보드 유지'],
+  ];
+  h+='<div class="sec"><h3>모듈 매핑 (v378 ↔ REV25 → V379)</h3><div class="scrollx">'+
+    '<table><thead><tr><th>v378 모듈</th><th>v378 ID</th><th>REV25 모듈</th><th>V379 통합 처리(중복제외)</th></tr></thead><tbody>'+
+    map.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td class="scode">'+esc(r[1])+'</td><td class="scode">'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>').join('')+
+    '</tbody></table></div></div>';
+  h+='<div class="sec"><h3>중복 제외 원칙</h3><div class="note">'+
+    '① <b>공통 모듈</b>(품질·자재·설비·금형·원가·인사·회계·안전) = 한 화면으로 <b>병합</b>, "공통" 태그.<br>'+
+    '② <b>v378의 큰 모듈 분할</b>: prod→4개, sys→5개 (REV25의 흐름 단위로 세분화).<br>'+
+    '③ <b>REV25 전용</b>(비전AI·물류창고·데이터인프라·AI관리) = 골격으로 신규 추가.<br>'+
+    '④ <b>데이터</b>: v378 실제 컬렉션명·필드 유지 → 중복 스키마 없이 한 벌로 통합, 호환.</div></div>';
+  const cols=[...new Set(NAV.flatMap(g=>g.sc.map(s=>s.col).filter(Boolean)))];
+  h+='<div class="sec"><h3>핵심 컬렉션 인벤토리 <span class="cnt">'+cols.length+'개 화면연결</span></h3><div class="scrollx"><table><thead><tr><th>컬렉션</th><th class="num">현재 건수</th><th>연결 화면</th></tr></thead><tbody>'+
+    cols.map(c=>{const sc=NAV.flatMap(g=>g.sc).filter(s=>s.col===c).map(s=>s.name).join(', ');const n=DB.raw(c);const cnt=Array.isArray(n)?n.length:(n&&typeof n==='object'?Object.keys(n).length:0);return '<tr><td class="scode">'+esc(c)+'</td><td class="num">'+cnt+'</td><td>'+esc(sc)+'</td></tr>';}).join('')+
+    '</tbody></table></div><div class="note">"v378 데이터 불러오기"를 하면 건수가 채워집니다.</div></div>';
+  return h;
+}
+function renderSales(s){
+  let h=head(s,'수주 등록 → 작업지시로 흐름. 생산실적이 납품량을 채우면 자동 완납.')+linkPanel(s.id);
+  if(!readOnly()) h+='<div class="sec"><h3>수주 등록</h3><div class="toolrow">'+
+    fsel('고객','sl_cust',DB.all('CUST_DATA').map(c=>[c.code,c.code+' '+c.name]))+
+    fsel('품번','sl_pn',DB.all('ITEMS').map(i=>[i.pn,i.pn+' '+i.name]))+
+    finp('수주량','sl_qty','number')+finp('납기','sl_due','date')+
+    '<button class="btn pri" onclick="addSales()">＋ 수주</button></div></div>';
+  const r=DB.all('SALES_ORDERS');
+  h+='<div class="sec"><h3>수주 목록 <span class="cnt">'+r.length+'건</span></h3>'+(r.length?'<div class="scrollx">'+tbl(['수주번호','고객','품번','수주량','납품','상태','작업'],r.map(o=>['<b>'+esc(o.no)+'</b>',custN(o.cust),esc(o.pn),num(o.qty),num(o.done),'<span class="pill '+(o.status==='완납'?'p-done':'p-prog')+'">'+esc(o.status)+'</span>',readOnly()?'-':'<button class="btn sm" onclick="makeWO(\''+o.no+'\')">작업지시</button>']),[3,4])+'</div>':emp('수주 없음'))+'</div>';
+  return h;
+}
+function custN(c){const x=DB.all('CUST_DATA').find(v=>v.code===c);return x?esc(c+' '+x.name):esc(c);}
+function addSales(){const cust=$('sl_cust').value,pn=$('sl_pn').value,qty=+$('sl_qty').value;if(!cust||!pn||!qty){toast('입력 확인',1);return;}DB.add('SALES_ORDERS',{no:uid('SO'),cust,pn,qty,done:0,due:$('sl_due').value,status:'진행'});toast('수주 등록');route();}
+function makeWO(no){const o=order(no);if(!o)return;DB.add('WO_LIST',{no:uid('WO'),srcOrder:no,pn:o.pn,part:o.pn,bomPn:o.pn,moldNo:moldFor(o.pn),qty:o.qty,done:0,status:'대기',date:now()});toast('작업지시 생성');location.hash='#prod_wo';}
+function moldFor(pn){const m=DB.all('MOLD_LIST').find(x=>x.part===pn);return m?m.no:'';}
+
+function renderWO(s){
+  let h=head(s,'수주에서 생성(흐름). 작업지시 기준으로 생산실적 입력.')+linkPanel(s.id);
+  const r=DB.all('WO_LIST');
+  h+='<div class="sec"><h3>작업지시 <span class="cnt">'+r.length+'건</span></h3>'+(r.length?'<div class="scrollx">'+tbl(['지시번호','수주','품번','지시량','금형','상태','작업'],r.map(w=>['<b>'+esc(w.no)+'</b>',esc(w.srcOrder||'-'),esc(w.pn||w.part),num(w.qty),esc(w.moldNo||'-'),'<span class="pill '+(w.status==='완료'?'p-done':'p-prog')+'">'+esc(w.status||'-')+'</span>',readOnly()?'-':'<button class="btn sm pri" onclick="gotoR(\''+w.no+'\')">실적입력</button>']),[3])+'</div>':emp('작업지시 없음 — 영업·수주에서 생성'))+'</div>';
+  if(DB.raw('WO_LIST') && r.length>30) h+='<div class="note">v378에서 불러온 작업지시는 필드가 많습니다. 프리뷰에서 원본 필드를 확인할 수 있습니다.</div>';
+  return h;
+}
+function gotoR(no){location.hash='#prod_term';setTimeout(()=>{const e=$('rs_wo');if(e)e.value=no;},60);}
+
+function renderResult(s){
+  let h=head(s,'저장 시 자동: ①자재 차감 ②수주 완납 ③금형 쇼트 ④원가. (v378 prod_term/PROD_TB 대응)')+linkPanel(s.id);
+  if(!readOnly()){const wos=DB.all('WO_LIST').filter(w=>w.status!=='완료');
+    h+='<div class="sec"><h3>생산실적 입력</h3><div class="toolrow">'+
+      fsel('작업지시','rs_wo',wos.map(w=>[w.no,w.no+' / '+(w.pn||w.part)]))+
+      finp('양품','rs_good','number')+finp('불량','rs_def','number')+
+      fsel('작업자','rs_w',DB.all('WORKER_CODES').map(w=>[w[0],w[1]+'('+w[2]+')']))+
+      '<button class="btn pri" onclick="addResult()">＋ 저장(자동연계)</button></div></div>';}
+  const r=DB.all('PROD_RESULT');
+  h+='<div class="sec"><h3>생산실적 <span class="cnt">'+r.length+'건</span></h3>'+(r.length?'<div class="scrollx">'+tbl(['일시','지시','품번','양품','불량','작업자','자동반영'],r.slice().reverse().map(x=>[esc(x.date),esc(x.woNo),esc(x.pn),num(x.goodQty),num(x.defectQty),esc(workerN(x.worker)),'<span style="color:var(--auto);font-size:11px">자재·완납·원가 ✓</span>']),[3,4])+'</div>':emp('생산실적 없음'))+'</div>';
+  return h;
+}
+function workerN(id){const w=DB.all('WORKER_CODES').find(x=>x[0]===id);return w?w[1]:(id||'-');}
+function addResult(){
+  const woNo=$('rs_wo').value,good=+$('rs_good').value||0,def=+$('rs_def').value||0,worker=$('rs_w').value;
+  const w=wo(woNo);if(!w){toast('작업지시 확인',1);return;}
+  DB.add('PROD_RESULT',{id:uid('PR'),date:now(),woNo,pn:w.pn||w.part,goodQty:good,defectQty:def,worker});
+  let msg=[];bomOf(w.pn||w.part).forEach(b=>{const m=DB.all('MAT_STOCK_DATA');const i=m.findIndex(x=>x.pn===b.mat);if(i>=0){m[i].qty=(+m[i].qty)-(good*b.qty);DB.set('MAT_STOCK_DATA',m);msg.push(b.mat+' −'+(good*b.qty));if(m[i].qty<m[i].safe)toast('⚠ 자재 부족: '+b.mat,1);}});
+  if(w.srcOrder){const so=DB.all('SALES_ORDERS');const i=so.findIndex(o=>o.no===w.srcOrder);if(i>=0){so[i].done=(+so[i].done)+good;if(so[i].done>=so[i].qty)so[i].status='완납';DB.set('SALES_ORDERS',so);}}
+  if(w.moldNo){const md=DB.all('MOLD_LIST');const i=md.findIndex(x=>x.no===w.moldNo);if(i>=0){md[i].shot=(+md[i].shot||0)+good+def;DB.set('MOLD_LIST',md);if(md[i].shot>=md[i].warr)toast('⚠ 금형 보증타수 초과: '+w.moldNo,1);}}
+  const wl=DB.all('WO_LIST');const wi=wl.findIndex(x=>x.no===woNo);if(wi>=0){wl[wi].done=(+wl[wi].done||0)+good;wl[wi].status='진행';DB.set('WO_LIST',wl);}
+  toast('실적 저장 + 자동연계 ('+(msg.join(', ')||'자재없음')+')');route();
+}
+
+function renderQuality(s){
+  let h=head(s,'검사 결과가 출하를 통제(차단). 불합격 품번은 출하 불가.')+linkPanel(s.id);
+  if(!readOnly()) h+='<div class="sec"><h3>검사 등록</h3><div class="toolrow">'+
+    fsel('품번','q_pn',DB.all('ITEMS').map(i=>[i.pn,i.pn+' '+i.name]))+
+    fsel('판정','q_res',[['합격','합격'],['불합격','불합격']])+
+    '<button class="btn pri" onclick="addInsp()">＋ 검사</button></div></div>';
+  const r=DB.all('INSP');
+  h+='<div class="sec"><h3>검사 이력 <span class="cnt">'+r.length+'건</span></h3>'+(r.length?tbl(['일시','품번','판정'],r.slice().reverse().map(i=>[esc(i.date),esc(i.pn),'<span class="pill '+(i.result==='합격'?'p-pass':'p-fail')+'">'+esc(i.result)+'</span>']),[]):emp('검사 없음'))+'</div>';
+  return h;
+}
+function addInsp(){const pn=$('q_pn').value,res=$('q_res').value;if(!pn){toast('품번 확인',1);return;}DB.add('INSP',{id:uid('QC'),date:now(),pn,result:res});toast(res==='불합격'?'불합격 — 출하 차단됨':'합격');route();}
+
+function renderShip(s){
+  let h=head(s,'검사 합격 시에만 출하 가능(차단 연계).')+linkPanel(s.id);
+  if(!readOnly()) h+='<div class="sec"><h3>출하 등록</h3><div class="toolrow">'+
+    fsel('수주','sh_o',DB.all('SALES_ORDERS').map(o=>[o.no,o.no+' / '+o.pn]))+finp('수량','sh_q','number')+
+    '<button class="btn pri" onclick="addShip()">＋ 출하</button></div></div>';
+  const r=DB.all('SHIP_DATA');
+  h+='<div class="sec"><h3>출하 이력 <span class="cnt">'+r.length+'건</span></h3>'+(r.length?tbl(['일시','수주','품번','수량'],r.slice().reverse().map(x=>[esc(x.date),esc(x.orderNo),esc(x.pn),num(x.qty)]),[3]):emp('출하 없음'))+'</div>';
+  return h;
+}
+function addShip(){const no=$('sh_o').value,q=+$('sh_q').value||0;const o=order(no);if(!o||!q){toast('확인',1);return;}const ins=latestInsp(o.pn);if(!ins||ins.result!=='합격'){toast('출하 차단: '+o.pn+' 검사 미합격/미검사 (품질>납기)',1);return;}DB.add('SHIP_DATA',{id:uid('SH'),date:now(),orderNo:no,pn:o.pn,qty:q});toast('출하 등록(합격 확인)');route();}
+
+function renderMaterial(s){
+  let h=head(s,'생산실적이 BOM 원단위만큼 자동 차감.')+linkPanel(s.id);
+  const m=DB.all('MAT_STOCK_DATA');
+  h+='<div class="sec"><h3>자재 재고 <span class="cnt">'+m.length+'종</span></h3>'+(m.length?'<div class="scrollx">'+tbl(['자재','자재명','재고','안전','상태'],m.map(x=>[esc(x.pn),esc(x.name),'<span class="'+((+x.qty)<(+x.safe)?'lowstock':'')+'">'+num(x.qty)+' '+esc(x.unit||'')+'</span>',num(x.safe),(+x.qty)<(+x.safe)?'<span class="pill p-fail">부족</span>':'<span class="pill p-pass">정상</span>']),[2,3])+'</div>':emp('자재 없음'))+'</div>';
+  return h;
+}
+function renderCost(s){
+  let h=head(s,'생산실적·BOM·노무로 실제원가 자동 집계.')+linkPanel(s.id);
+  const RATE=500,pr=DB.all('PROD_RESULT'),by={};
+  pr.forEach(r=>{const b=by[r.pn]=by[r.pn]||{g:0,d:0,mat:0,lab:0};b.g+=+r.goodQty;b.d+=+r.defectQty;b.lab+=(+r.goodQty+ +r.defectQty)*RATE;bomOf(r.pn).forEach(bo=>{const m=DB.all('MAT_STOCK_DATA').find(x=>x.pn===bo.mat);if(m)b.mat+=(+r.goodQty)*bo.qty*(+m.cost||0);});});
+  const ks=Object.keys(by);
+  h+='<div class="sec"><h3>품번별 원가</h3>'+(ks.length?'<div class="scrollx">'+tbl(['품번','양품','재료비','노무비','원가합계','COPQ'],ks.map(pn=>{const b=by[pn];const copq=b.d*(b.g?b.mat/b.g:0);return [esc(pn),num(b.g),'₩'+num(Math.round(b.mat)),'₩'+num(b.lab),'<b>₩'+num(Math.round(b.mat+b.lab))+'</b>','<span style="color:var(--danger)">₩'+num(Math.round(copq))+'</span>'];}),[1,2,3,4,5])+'</div>':emp('생산실적 없음'))+'</div>';
+  return h;
+}
+function renderDash(s){
+  let h=head(s,'생산실적·설비·안전 지표 집계.')+linkPanel(s.id);
+  const k=kpis();h+='<div class="cards">'+card('양품 누계',k.good)+card('불량률',k.defRate.toFixed(1)+'%',k.defRate>3?'danger':'ok')+card('완납률',k.fill.toFixed(0)+'%','ok')+card('자재부족',k.low,k.low?'warn':'ok')+'</div>';
+  const pr=DB.all('PROD_RESULT'),by={};pr.forEach(r=>{by[r.pn]=by[r.pn]||{g:0,d:0};by[r.pn].g+=+r.goodQty;by[r.pn].d+=+r.defectQty;});
+  const ks=Object.keys(by);
+  h+='<div class="sec"><h3>품번별 집계</h3>'+(ks.length?tbl(['품번','양품','불량','불량률'],ks.map(pn=>[esc(pn),num(by[pn].g),num(by[pn].d),((by[pn].d/(by[pn].g+by[pn].d||1))*100).toFixed(1)+'%']),[1,2]):emp('실적 없음'))+'</div>';
+  return h;
+}
+function renderMasterItem(s){
+  let h=head(s,'품목 마스터(기준정보).')+linkPanel(s.id);
+  if(!readOnly()) h+='<div class="sec"><h3>품목 추가</h3><div class="toolrow">'+finp('품번','it_pn')+finp('품명','it_nm')+finp('차종','it_car')+finp('단위','it_u')+'<button class="btn pri" onclick="addItem()">＋</button></div></div>';
+  const r=DB.all('ITEMS');h+='<div class="sec"><h3>품목 <span class="cnt">'+r.length+'</span></h3>'+(r.length?tbl(['품번','품명','차종','단위'].concat(readOnly()?[]:['관리']),r.map((x,i)=>['<b>'+esc(x.pn)+'</b>',esc(x.name),esc(x.car||''),esc(x.unit||'')].concat(readOnly()?[]:['<button class="btn sm dgr" onclick="delC(\'ITEMS\','+i+')">삭제</button>'])),[]):emp('품목 없음'))+'</div>';
+  return h;
+}
+function addItem(){const pn=$('it_pn').value.trim();if(!pn){toast('품번 필수',1);return;}DB.add('ITEMS',{pn,name:$('it_nm').value.trim(),car:$('it_car').value.trim(),unit:$('it_u').value.trim()});toast('추가');route();}
+function renderMasterBom(s){
+  let h=head(s,'BOM — 1개 생산 시 자재 원단위(자재 자동차감의 기준).')+linkPanel(s.id);
+  if(!readOnly()) h+='<div class="sec"><h3>BOM 추가</h3><div class="toolrow">'+fsel('품번','bm_pn',DB.all('ITEMS').map(i=>[i.pn,i.pn]))+finp('자재','bm_mat')+finp('원단위','bm_q','number')+'<button class="btn pri" onclick="addBom()">＋</button></div></div>';
+  const r=DB.all('BOM_DATA');h+='<div class="sec"><h3>BOM <span class="cnt">'+r.length+'</span></h3>'+(r.length?'<div class="scrollx">'+tbl(['품번','자재','원단위'].concat(readOnly()?[]:['관리']),r.map((x,i)=>[esc(x.pn),esc(x.mat),num(x.qty)].concat(readOnly()?[]:['<button class="btn sm dgr" onclick="delC(\'BOM_DATA\','+i+')">삭제</button>'])),[2])+'</div>':emp('BOM 없음'))+'</div>';
+  return h;
+}
+function addBom(){const pn=$('bm_pn').value,mat=$('bm_mat').value.trim(),q=+$('bm_q').value;if(!pn||!mat){toast('확인',1);return;}DB.add('BOM_DATA',{pn,mat,qty:q});toast('추가');route();}
+function delC(c,i){if(!confirm('삭제할까요?'))return;DB.remove(c,i);toast('삭제');route();}
+
+function renderPreview(s){
+  let h=head(s,'v378 실제 컬렉션 '+esc(s.col||'')+'의 데이터 프리뷰. "v378 데이터 불러오기"로 실데이터 표시.')+linkPanel(s.id);
+  const raw=DB.raw(s.col);
+  if(!raw || (Array.isArray(raw)&&!raw.length) || (typeof raw==='object'&&!Array.isArray(raw)&&!Object.keys(raw).length)){
+    h+='<div class="sec"><div class="empty">데이터 없음 (골격). 상단 <b>v378 데이터 불러오기</b> 또는 핵심 화면에서 입력하세요.</div></div>';return h;
+  }
+  if(Array.isArray(raw)){
+    const aoa=raw.length && Array.isArray(raw[0]);
+    if(aoa){
+      const cols=Math.max.apply(null,raw.slice(0,50).map(r=>r.length));
+      h+='<div class="sec"><h3>'+esc(s.col)+' <span class="cnt">'+raw.length+'행 (앞 50)</span></h3><div class="scrollx">'+tbl(Array.from({length:cols},(_,i)=>'C'+(i+1)),raw.slice(0,50).map(r=>r.map(c=>esc(typeof c==='object'?JSON.stringify(c):c))),[])+'</div></div>';
+    } else {
+      const keys=[...new Set(raw.slice(0,50).flatMap(o=>o&&typeof o==='object'?Object.keys(o):[]))].slice(0,12);
+      h+='<div class="sec"><h3>'+esc(s.col)+' <span class="cnt">'+raw.length+'건 (앞 50 · 컬럼 '+keys.length+')</span></h3><div class="scrollx">'+tbl(keys,raw.slice(0,50).map(o=>keys.map(k=>{const v=o?o[k]:'';return esc(v&&typeof v==='object'?JSON.stringify(v).slice(0,40):v);})),[])+'</div></div>';
+    }
+  } else {
+    const ks=Object.keys(raw);
+    h+='<div class="sec"><h3>'+esc(s.col)+' <span class="cnt">'+ks.length+'개 키(객체형)</span></h3>'+tbl(['키','요약'],ks.slice(0,60).map(k=>[esc(k),esc(JSON.stringify(raw[k]).slice(0,80))]),[])+'</div>';
+  }
+  return h;
+}
+function renderPlan(s){
+  return head(s,'<b>골격(설계 예정)</b> — 연계는 정의됨, 화면 구현 대기.')+linkPanel(s.id)+
+    '<div class="sec"><div class="empty">이 모듈은 V379에서 골격으로 추가되었습니다.<br>필요한 데이터·자동연계를 알려주시면 화면을 채워 드립니다.</div></div>';
+}
+
+function importV378(){
+  let raw=null;
+  try{ raw=localStorage.getItem('SEUNGJEONG_ERP_DB'); }catch(e){}
+  if(!raw){ toast('v378 데이터를 찾지 못했습니다. v378을 같은 브라우저에서 먼저 실행했는지 확인하세요.',1); return; }
+  let o; try{ o=JSON.parse(raw); }catch(e){ toast('v378 데이터 파싱 실패',1); return; }
+  const d=DB.load(); let cnt=0;
+  function put(src){ if(!src||typeof src!=='object')return; Object.keys(src).forEach(k=>{ d[k]=src[k]; cnt++; }); }
+  if(o.arr||o.obj){ put(o.arr); put(o.obj); }
+  else put(o);
+  DB.save();
+  toast('v378 데이터 '+cnt+'개 컬렉션 불러옴 (원본 안전)'); route();
+}
+
+function finp(l,id,t){return '<div class="fld"><label>'+l+'</label><input id="'+id+'" type="'+(t||'text')+'"></div>';}
+function fsel(l,id,pairs){return '<div class="fld"><label>'+l+'</label><select id="'+id+'">'+pairs.map(p=>'<option value="'+esc(p[0])+'">'+esc(p[1])+'</option>').join('')+'</select></div>';}
+function tbl(heads,rows,numCols){numCols=numCols||[];let h='<table><thead><tr>'+heads.map((x,i)=>'<th'+(numCols.includes(i)?' class="num"':'')+'>'+x+'</th>').join('')+'</tr></thead><tbody>';rows.forEach(r=>{h+='<tr>'+r.map((c,i)=>'<td'+(numCols.includes(i)?' class="num"':'')+'>'+c+'</td>').join('')+'</tr>';});return h+'</tbody></table>';}
+function emp(m){return '<div class="empty">'+m+'</div>';}
+
+DB.seedIfEmpty();
+if(window.innerWidth<=860) $('mbtn').style.display='inline-block';
+route();
+</script>
+</body>
+</html>

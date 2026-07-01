@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>승정 ERP v378 — 대·중·소분류 레벨별 연계 분석</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --panel3:#21262d;
+    --border:#30363d; --text:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --L1:#7ab8ff; --L2:#3fb950; --L3:#d29922;
+    --sales:#57d6c4; --prod:#ffb060; --qual:#8ad98a; --mat:#6fcfe6; --mold:#c9a6ff;
+    --equip:#ffd24d; --cost:#ff9bbb; --sys:#aab2bd; --dash:#7ab8ff; --hr:#a7b6ff; --gate:#f85149;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; line-height:1.45; font-size:14px;}
+  .wrap{max-width:1320px; margin:0 auto; padding:24px 18px 60px;}
+  header{border-bottom:1px solid var(--border); padding-bottom:14px;}
+  header h1{margin:0 0 4px; font-size:22px;}
+  header p{margin:0; color:var(--muted); font-size:13px;}
+
+  nav{position:sticky; top:0; background:rgba(13,17,23,.93); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--border); padding:10px 0; margin:14px 0 18px; z-index:20; display:flex; gap:6px; flex-wrap:wrap;}
+  nav a{font-size:12px; color:var(--muted); text-decoration:none; padding:4px 11px; border:1px solid var(--border); border-radius:20px;}
+  nav a:hover{color:var(--text); border-color:var(--L1);}
+
+  section{margin:34px 0; scroll-margin-top:60px;}
+  h2{font-size:19px; margin:0 0 4px; padding-left:12px; border-left:5px solid var(--L1);}
+  h2.l2{border-left-color:var(--L2);} h2.l3{border-left-color:var(--L3);}
+  .sub{color:var(--muted); font-size:12.5px; margin:0 0 14px; padding-left:12px;}
+  h3{font-size:14px; margin:18px 0 8px;}
+
+  .diagram{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; overflow-x:auto;}
+  svg{width:100%; height:auto; min-width:760px; display:block;}
+  .bx{rx:8; stroke-width:1.8; fill:#1a212c;}
+  .ttl{fill:var(--text); font-size:12.5px; font-weight:800;}
+  .tl{fill:var(--text); font-size:11.5px; font-weight:700;}
+  .sm{fill:var(--muted); font-size:9.5px;}
+  .lbl{font-size:9px; font-family:"JetBrains Mono",monospace;}
+  .ar{stroke-width:1.7; fill:none;}
+  .a-in{marker-end:url(#in);} .a-out{marker-end:url(#out);} .a-bi{marker-end:url(#out); marker-start:url(#inb);}
+
+  table{width:100%; border-collapse:collapse; font-size:12px; margin:8px 0;}
+  th,td{border:1px solid var(--border); padding:7px 9px; text-align:left; vertical-align:top;}
+  th{background:var(--panel3); font-size:11px; font-weight:700;} td{background:var(--panel);}
+  tr:hover td{background:var(--panel2);}
+  .item{font-weight:700; white-space:nowrap;}
+  .out{color:#ffb060;} .in{color:#6fcfe6;}
+  code{font-family:"JetBrains Mono",monospace; font-size:10.5px; color:#e3b341; background:rgba(227,179,65,.08); padding:1px 5px; border-radius:4px;}
+  .key{font-family:"JetBrains Mono",monospace; font-size:10.5px; color:#79c0ff;}
+  .gatecell{color:var(--gate); font-weight:700;}
+  .badge{display:inline-block; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:5px;}
+  .b1{background:rgba(122,184,255,.16); color:var(--L1);} .b2{background:rgba(63,185,80,.14); color:var(--L2);} .b3{background:rgba(210,153,34,.14); color:var(--L3);}
+
+  .legend{display:flex; gap:14px; flex-wrap:wrap; margin:10px 0 0; font-size:11.5px; color:var(--muted);}
+  .li{display:flex; align-items:center; gap:6px;} .dot{width:11px; height:11px; border-radius:3px;}
+  .note{background:var(--panel2); border:1px solid var(--border); border-left:3px solid var(--L1);
+    border-radius:6px; padding:10px 14px; font-size:12.5px; color:var(--muted); margin:14px 0;}
+  .note b{color:var(--L1);} .note.l2{border-left-color:var(--L2);} .note.l2 b{color:var(--L2);}
+  .note.l3{border-left-color:var(--L3);} .note.l3 b{color:var(--L3);}
+  footer{margin-top:30px; border-top:1px solid var(--border); padding-top:12px; font-size:11px; color:var(--dim);}
+  @media print{body{background:#fff;} nav{display:none;} @page{size:A4 landscape; margin:8mm;} table,.diagram{break-inside:avoid;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>㈜승정 ERP v378 — 대·중·소분류 레벨별 연계 분석</h1>
+  <p>편집기 트리 구조를 3개 레벨로 나눠 "각 항목이 무엇과 연결되는가"를 항목별로 분석 (보냄 → / 받음 ←)</p>
+</header>
+
+<nav>
+  <a href="#l1">① 대분류 연계 (모듈)</a>
+  <a href="#l2">② 중분류 연계 (화면)</a>
+  <a href="#l3">③ 소분류 연계 (데이터)</a>
+</nav>
+
+<!-- =================== 대분류 =================== -->
+<section id="l1">
+  <h2>① 대분류 연계도 — 모듈 간 흐름</h2>
+  <p class="sub"><b>생산관리가 허브</b>입니다. 모든 모듈이 생산을 중심으로 자재·품질·금형·설비·원가와 양방향 연결됩니다.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 980 540" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="out" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffb060"/></marker>
+      <marker id="in" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6fcfe6"/></marker>
+      <marker id="inb" markerWidth="9" markerHeight="9" refX="2" refY="4" orient="auto"><path d="M8,0 L1,4 L8,8 z" fill="#6fcfe6"/></marker>
+    </defs>
+
+    <!-- 중심: 생산 -->
+    <rect class="bx" x="388" y="218" width="200" height="84" style="stroke:var(--prod);stroke-width:2.6"/>
+    <text class="ttl" x="488" y="252" text-anchor="middle" style="fill:var(--prod)">생산관리 (허브)</text>
+    <text class="sm" x="488" y="270" text-anchor="middle">계획·작업지시·실적·LOT</text>
+    <text class="sm" x="488" y="284" text-anchor="middle">pn · woNo · lotNo</text>
+
+    <!-- 주변 8 -->
+    <rect class="bx" x="36" y="234" width="150" height="52" style="stroke:var(--sales)"/>
+    <text class="tl" x="111" y="256" text-anchor="middle" style="fill:var(--sales)">영업·수주</text>
+    <text class="sm" x="111" y="272" text-anchor="middle">수주·고객·출하·매출</text>
+
+    <rect class="bx" x="110" y="86" width="160" height="50" style="stroke:var(--sys)"/>
+    <text class="tl" x="190" y="108" text-anchor="middle" style="fill:var(--sys)">시스템·설정</text>
+    <text class="sm" x="190" y="124" text-anchor="middle">품목·BOM·코드</text>
+
+    <rect class="bx" x="400" y="28" width="176" height="50" style="stroke:var(--dash)"/>
+    <text class="tl" x="488" y="50" text-anchor="middle" style="fill:var(--dash)">경영·현장 대시보드</text>
+    <text class="sm" x="488" y="66" text-anchor="middle">집계 수신</text>
+
+    <rect class="bx" x="706" y="86" width="160" height="50" style="stroke:var(--qual)"/>
+    <text class="tl" x="786" y="108" text-anchor="middle" style="fill:var(--qual)">품질관리</text>
+    <text class="sm" x="786" y="124" text-anchor="middle">검사·SPC·부적합</text>
+
+    <rect class="bx" x="790" y="234" width="150" height="52" style="stroke:var(--mold)"/>
+    <text class="tl" x="865" y="256" text-anchor="middle" style="fill:var(--mold)">금형관리</text>
+    <text class="sm" x="865" y="272" text-anchor="middle">타발·수명</text>
+
+    <rect class="bx" x="706" y="392" width="160" height="50" style="stroke:var(--equip)"/>
+    <text class="tl" x="786" y="414" text-anchor="middle" style="fill:var(--equip)">설비관리</text>
+    <text class="sm" x="786" y="430" text-anchor="middle">가동·PM·OEE</text>
+
+    <rect class="bx" x="400" y="452" width="176" height="50" style="stroke:var(--mat)"/>
+    <text class="tl" x="488" y="474" text-anchor="middle" style="fill:var(--mat)">자재·구매·재고</text>
+    <text class="sm" x="488" y="490" text-anchor="middle">MRP·재고·발주</text>
+
+    <rect class="bx" x="110" y="392" width="160" height="50" style="stroke:var(--cost)"/>
+    <text class="tl" x="190" y="414" text-anchor="middle" style="fill:var(--cost)">원가관리</text>
+    <text class="sm" x="190" y="430" text-anchor="middle">집계 수신</text>
+
+    <!-- 연결선 -->
+    <path class="ar a-bi" stroke="#57d6c4" d="M186,258 L386,256"/><text class="lbl" x="270" y="248" fill="#57d6c4">수주↔충족</text>
+    <path class="ar a-in" stroke="#aab2bd" d="M250,128 L400,222"/><text class="lbl" x="300" y="168" fill="#aab2bd">BOM·품목↓</text>
+    <path class="ar a-out" stroke="#ffb060" d="M488,218 L488,80"/><text class="lbl" x="494" y="160" fill="#ffb060">실적집계↑</text>
+    <path class="ar a-bi" stroke="#8ad98a" d="M706,118 L588,224"/><text class="lbl" x="640" y="160" fill="#8ad98a">검사↔부적합</text>
+    <path class="ar a-bi" stroke="#c9a6ff" d="M588,258 L788,256"/><text class="lbl" x="660" y="248" fill="#c9a6ff">타발↔준비</text>
+    <path class="ar a-bi" stroke="#ffd24d" d="M706,410 L588,290"/><text class="lbl" x="636" y="360" fill="#ffd24d">가동↔가능</text>
+    <path class="ar a-bi" stroke="#6fcfe6" d="M488,452 L488,304"/><text class="lbl" x="494" y="380" fill="#6fcfe6">차감↔공급</text>
+    <path class="ar a-out" stroke="#ff9bbb" d="M388,290 L250,400"/><text class="lbl" x="290" y="360" fill="#ff9bbb">노무·경비↓</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span class="li"><span class="dot" style="background:#ffb060"></span>→ 보냄(out)</span>
+    <span class="li"><span class="dot" style="background:#6fcfe6"></span>← 받음(in)</span>
+    <span class="li">↔ 양방향</span>
+  </div>
+
+  <h3>대분류 <span class="badge b1">대</span> 항목별 연계표</h3>
+  <table>
+    <thead><tr><th style="width:120px">대분류</th><th class="out">→ 보냄 (대상 / 데이터)</th><th class="in">← 받음 (대상 / 데이터)</th><th>핵심 연결키</th></tr></thead>
+    <tbody>
+      <tr><td class="item">경영 대시보드</td><td>—</td><td>전 모듈 KPI · 안전·비자 알림</td><td>집계</td></tr>
+      <tr><td class="item">현장 대시보드</td><td>—</td><td>생산실적·품질·설비 실시간</td><td>실시간</td></tr>
+      <tr><td class="item">영업·수주</td><td>생산(수주→계획) · 원가(매출) · 회계(AR)</td><td>생산(충족률) · 자재(완제품재고)</td><td class="key">pn·orderNo·cust</td></tr>
+      <tr><td class="item">생산관리 <b>(허브)</b></td><td>자재(MRP·차감) · 품질(검사대상) · 금형(타발) · 설비(가동) · 원가(노무) · 영업(충족)</td><td>영업(수주) · 시스템(BOM·품목) · 자재(자재공급) · 품질(부적합)</td><td class="key">pn·woNo·moldNo</td></tr>
+      <tr><td class="item">품질관리</td><td>원가(COPQ) · 생산(부적합 피드백) · 경영(품질지표)</td><td>생산(검사대상) · 시스템(검사기준) · 설비(측정기 교정)</td><td class="key">pn·woNo·lotNo</td></tr>
+      <tr><td class="item">설비관리</td><td>생산(가동가능) · 원가(설비비) · 품질(측정기)</td><td>생산(가동시간·정지)</td><td class="key">equip·no</td></tr>
+      <tr><td class="item">금형관리</td><td>생산(금형준비) · 원가(금형비)</td><td>생산(타발수)</td><td class="key">moldNo</td></tr>
+      <tr><td class="item">자재·구매·재고</td><td>생산(자재공급) · 원가(재료비)</td><td>생산(MRP·차감) · 영업(완제품) · 시스템(BOM)</td><td class="key">pn·supplier</td></tr>
+      <tr><td class="item">원가관리</td><td>경영(원가지표)</td><td>생산·품질·금형·설비·자재·영업·인사 (전 비용)</td><td class="key">pn·기간</td></tr>
+      <tr><td class="item">인사·근태</td><td>원가(노무비) · 경영(비자만료) · 생산(작업자)</td><td>(마스터)</td><td class="key">workerId·visa</td></tr>
+      <tr><td class="item">회계·경리</td><td>경영(재무)</td><td>영업(매출) · 자재(매입)</td><td class="key">AR/AP</td></tr>
+      <tr><td class="item">안전관리</td><td>경영(안전지표)</td><td>전사 공통 활동</td><td>—</td></tr>
+      <tr><td class="item">시스템·설정</td><td>전 모듈 (품목·BOM·코드·사용자·다국어 공급)</td><td>(기준정보 원천)</td><td class="key">pn·code</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>분석:</b> 생산관리가 6개 모듈과 양방향으로 묶인 <b>허브</b>, 원가·대시보드는 <b>집계 수신처</b>, 시스템은 <b>기준정보 공급원</b>입니다. 코딩 착수도 생산(prod) 모듈부터 잡으면 연결의 80%가 자연히 정리됩니다.</div>
+</section>
+
+<!-- =================== 중분류 =================== -->
+<section id="l2">
+  <h2 class="l2">② 중분류 연계도 — 화면 간 가치흐름</h2>
+  <p class="sub">수주에서 출하까지 한 줄로 이어지는 핵심 흐름과, 각 단계에서 갈라지는 교차 연결.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1280 360" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="o2" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffb060"/></marker>
+      <marker id="b2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L7,4 L0,8 z" fill="#6fcfe6"/></marker>
+      <marker id="q2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L7,4 L0,8 z" fill="#8ad98a"/></marker>
+    </defs>
+    <!-- 메인 파이프라인 -->
+    <g>
+      <rect class="bx" x="20" y="40" width="150" height="56" style="stroke:var(--sales)"/><text class="tl" x="95" y="64" text-anchor="middle" style="fill:var(--sales)">수주관리</text><text class="sm" x="95" y="80" text-anchor="middle">sales_order</text>
+      <rect class="bx" x="220" y="40" width="150" height="56" style="stroke:var(--prod)"/><text class="tl" x="295" y="64" text-anchor="middle" style="fill:var(--prod)">생산계획</text><text class="sm" x="295" y="80" text-anchor="middle">prod_plan</text>
+      <rect class="bx" x="420" y="40" width="150" height="56" style="stroke:var(--prod)"/><text class="tl" x="495" y="64" text-anchor="middle" style="fill:var(--prod)">작업지시</text><text class="sm" x="495" y="80" text-anchor="middle">prod_wo</text>
+      <rect class="bx" x="620" y="40" width="160" height="56" style="stroke:var(--prod);stroke-width:2.4"/><text class="tl" x="700" y="64" text-anchor="middle" style="fill:var(--prod)">생산실적 입력</text><text class="sm" x="700" y="80" text-anchor="middle">prod_term</text>
+      <rect class="bx" x="830" y="40" width="150" height="56" style="stroke:var(--sales)"/><text class="tl" x="905" y="64" text-anchor="middle" style="fill:var(--sales)">출하관리</text><text class="sm" x="905" y="80" text-anchor="middle">sales_ship</text>
+    </g>
+    <path class="ar" stroke="#ffb060" marker-end="url(#o2)" d="M170,68 L218,68"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#o2)" d="M370,68 L418,68"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#o2)" d="M570,68 L618,68"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#o2)" d="M780,68 L828,68"/>
+
+    <!-- 분기: 계획→MRP -->
+    <rect class="bx" x="220" y="160" width="150" height="46" style="stroke:var(--mat)"/><text class="tl" x="295" y="188" text-anchor="middle" style="fill:var(--mat)">MRP→발주→입고</text>
+    <path class="ar" stroke="#6fcfe6" marker-end="url(#b2)" d="M295,96 L295,158"/>
+    <!-- 작업지시→자재차감/금형 -->
+    <rect class="bx" x="420" y="160" width="150" height="46" style="stroke:var(--mat)"/><text class="tl" x="495" y="188" text-anchor="middle" style="fill:var(--mat)">자재 출고·차감</text>
+    <path class="ar" stroke="#6fcfe6" marker-end="url(#b2)" d="M495,96 L495,158"/>
+    <!-- 실적 분기 다수 -->
+    <rect class="bx" x="600" y="160" width="92" height="46" style="stroke:var(--mat)"/><text class="sm" x="646" y="187" text-anchor="middle" style="fill:var(--mat);font-weight:700">완제품재고</text>
+    <rect class="bx" x="700" y="160" width="92" height="46" style="stroke:var(--prod)"/><text class="sm" x="746" y="187" text-anchor="middle" style="fill:var(--prod);font-weight:700">LOT·OEE</text>
+    <rect class="bx" x="800" y="160" width="92" height="46" style="stroke:var(--mold)"/><text class="sm" x="846" y="187" text-anchor="middle" style="fill:var(--mold);font-weight:700">금형타발</text>
+    <rect class="bx" x="900" y="160" width="92" height="46" style="stroke:var(--cost)"/><text class="sm" x="946" y="187" text-anchor="middle" style="fill:var(--cost);font-weight:700">원가집계</text>
+    <path class="ar" stroke="#6fcfe6" marker-end="url(#b2)" d="M680,96 L660,158"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#o2)" d="M700,96 L746,158"/>
+    <path class="ar" stroke="#c9a6ff" marker-end="url(#o2)" d="M720,96 L835,158"/>
+    <path class="ar" stroke="#ff9bbb" marker-end="url(#o2)" d="M740,96 L930,158"/>
+
+    <!-- 품질 체인 -->
+    <rect class="bx" x="420" y="250" width="572" height="60" style="stroke:var(--qual)"/>
+    <text class="tl" x="436" y="272" style="fill:var(--qual)">품질 체인</text>
+    <text class="sm" x="436" y="290">측정기교정(qual_gauge) → 검사기준서(qual_std) → SPC/Cpk(qual_spc) → 부적합(qual_defect) → CAPA(qual_capa) → 품질비용</text>
+    <path class="ar" stroke="#8ad98a" marker-end="url(#q2)" d="M495,206 L495,248"/>
+    <path class="ar" stroke="#8ad98a" marker-end="url(#q2)" d="M700,206 L700,248"/>
+  </svg>
+  </div>
+
+  <h3>중분류 <span class="badge b2">중</span> 항목별 연계표 (핵심 화면)</h3>
+  <table>
+    <thead><tr><th style="width:130px">중분류(화면)</th><th class="in">← 이전 (입력)</th><th class="out">→ 다음 (출력)</th><th>교차 연결</th></tr></thead>
+    <tbody>
+      <tr><td class="item">수주관리 <code>sales_order</code></td><td>고객(CUST)</td><td>생산계획</td><td>매출·충족률 수신</td></tr>
+      <tr><td class="item">생산계획 <code>prod_plan</code></td><td>수주</td><td>작업지시 · MRP</td><td>BOM·재고 참조</td></tr>
+      <tr><td class="item">작업지시 <code>prod_wo</code></td><td>생산계획</td><td>생산실적 · 자재출고 · 금형준비</td><td class="gatecell">PPAP/CP 게이트</td></tr>
+      <tr><td class="item">생산실적 <code>prod_term</code></td><td>작업지시</td><td>완제품재고·LOT·OEE·금형타발·원가·수주충족·출하</td><td class="gatecell">lotNo 필수</td></tr>
+      <tr><td class="item">LOT 추적 <code>prod_lot</code></td><td>생산실적</td><td>출하 인계·부적합 역추적</td><td>전공정 계보</td></tr>
+      <tr><td class="item">출하관리 <code>sales_ship</code></td><td>생산실적·완제품재고</td><td>매출·물류비·LOT 인계</td><td class="gatecell">출하검사 게이트</td></tr>
+      <tr><td class="item">MRP <code>mat_mrp</code></td><td>생산계획·BOM·재고</td><td>발주 → 입고검수 → 재고</td><td>공급사</td></tr>
+      <tr><td class="item">재고 <code>mat_stock</code></td><td>입고검수·출고</td><td>MRP·작업지시</td><td>안전재고 알림</td></tr>
+      <tr><td class="item">측정기 <code>qual_gauge</code></td><td>교정이력</td><td>검사기준서(검사 가능)</td><td class="gatecell">교정만료 잠금</td></tr>
+      <tr><td class="item">검사기준서 <code>qual_std</code></td><td>측정기·기준정보</td><td>SPC(Cpk) · 부적합</td><td>QS_MEAS 측정값</td></tr>
+      <tr><td class="item">SPC <code>qual_spc</code></td><td>검사 측정값</td><td>품질지표·경보</td><td>Cpk&lt;1.33</td></tr>
+      <tr><td class="item">부적합 <code>qual_defect</code></td><td>검사·생산실적</td><td>CAPA · 품질비용(COPQ)</td><td>LOT 격리</td></tr>
+      <tr><td class="item">4M 변경 <code>qual_4m</code></td><td>변경요청</td><td>ISIR(FAI) · PPAP 재승인</td><td class="gatecell">FAI 전 양산보류</td></tr>
+      <tr><td class="item">금형 타발 <code>mold_shot</code></td><td>생산실적</td><td>금형대장(수명)</td><td class="gatecell">수명초과 알림</td></tr>
+      <tr><td class="item">설비 PM <code>equip_pm</code></td><td>설비대장·가동</td><td>예방보전 알림</td><td>가동률</td></tr>
+      <tr><td class="item">사원 <code>hr_emp</code></td><td>인사마스터</td><td>노무비 · 비자만료 알림</td><td class="gatecell">비자=안전·법규</td></tr>
+      <tr><td class="item">BOM <code>sys_bom</code></td><td>품목마스터</td><td>MRP·재료비·작업지시</td><td>전 모듈 공급</td></tr>
+    </tbody>
+  </table>
+  <div class="note l2"><b>분석:</b> <code>prod_term</code>(생산실적) 화면이 7곳으로 갈라지는 <b>최대 분기점</b>입니다. 이 화면 저장 로직 하나에 자동연결이 집중되므로, 코딩 시 가장 신중하게 다뤄야 합니다.</div>
+</section>
+
+<!-- =================== 소분류 =================== -->
+<section id="l3">
+  <h2 class="l3">③ 소분류 연계도 — 데이터(컬렉션) 간 연결</h2>
+  <p class="sub">FK(외래키)로 <b>읽고</b>, 자동연결로 <b>쓰는</b> 데이터 흐름. 조인키는 <code>pn</code>·<code>no</code>·<code>woNo</code>·<code>moldNo</code>·<code>lotNo</code>.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1280 380" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="fk" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#79c0ff"/></marker>
+      <marker id="wr" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffb060"/></marker>
+    </defs>
+    <!-- 핵심 컬렉션 -->
+    <rect class="bx" x="20" y="40" width="150" height="44" style="stroke:var(--sales)"/><text class="lbl" x="95" y="60" text-anchor="middle" fill="#57d6c4" style="font-size:11px;font-weight:700">SALES_ORDERS</text><text class="lbl" x="95" y="74" text-anchor="middle" fill="#8b949e">🔑no ◇cust ◇pn</text>
+    <rect class="bx" x="220" y="40" width="140" height="44" style="stroke:var(--prod)"/><text class="lbl" x="290" y="60" text-anchor="middle" fill="#ffb060" style="font-size:11px;font-weight:700">PROD_PLAN</text><text class="lbl" x="290" y="74" text-anchor="middle" fill="#8b949e">🔑no ◇pn</text>
+    <rect class="bx" x="410" y="40" width="150" height="44" style="stroke:var(--prod)"/><text class="lbl" x="485" y="60" text-anchor="middle" fill="#ffb060" style="font-size:11px;font-weight:700">WO_LIST</text><text class="lbl" x="485" y="74" text-anchor="middle" fill="#8b949e">🔑no ◇bomPn ◇moldNo</text>
+    <rect class="bx" x="610" y="40" width="150" height="44" style="stroke:var(--prod)"/><text class="lbl" x="685" y="60" text-anchor="middle" fill="#ffb060" style="font-size:11px;font-weight:700">PROD_TB</text><text class="lbl" x="685" y="74" text-anchor="middle" fill="#8b949e">◇woNo ◇lotNo</text>
+    <rect class="bx" x="810" y="40" width="150" height="44" style="stroke:var(--prod)"/><text class="lbl" x="885" y="60" text-anchor="middle" fill="#ffb060" style="font-size:11px;font-weight:700">LOTDB</text><text class="lbl" x="885" y="74" text-anchor="middle" fill="#8b949e">🔑lotNo ◇woNo</text>
+    <rect class="bx" x="1010" y="40" width="150" height="44" style="stroke:var(--sales)"/><text class="lbl" x="1085" y="60" text-anchor="middle" fill="#57d6c4" style="font-size:11px;font-weight:700">SHIP_DATA</text><text class="lbl" x="1085" y="74" text-anchor="middle" fill="#8b949e">◇orderNo ◇lotNo</text>
+
+    <rect class="bx" x="220" y="150" width="140" height="44" style="stroke:var(--sys)"/><text class="lbl" x="290" y="170" text-anchor="middle" fill="#aab2bd" style="font-size:11px;font-weight:700">BOM_DATA</text><text class="lbl" x="290" y="184" text-anchor="middle" fill="#8b949e">◇pn ◇supplier</text>
+    <rect class="bx" x="410" y="150" width="150" height="44" style="stroke:var(--mat)"/><text class="lbl" x="485" y="170" text-anchor="middle" fill="#6fcfe6" style="font-size:11px;font-weight:700">MAT_STOCK_DATA</text><text class="lbl" x="485" y="184" text-anchor="middle" fill="#8b949e">🔑pn</text>
+    <rect class="bx" x="610" y="150" width="150" height="44" style="stroke:var(--mold)"/><text class="lbl" x="685" y="170" text-anchor="middle" fill="#c9a6ff" style="font-size:11px;font-weight:700">MOLD_LIST</text><text class="lbl" x="685" y="184" text-anchor="middle" fill="#8b949e">🔑no ◇part=pn</text>
+    <rect class="bx" x="810" y="150" width="150" height="44" style="stroke:var(--mold)"/><text class="lbl" x="885" y="170" text-anchor="middle" fill="#c9a6ff" style="font-size:11px;font-weight:700">SHOT_LOG</text><text class="lbl" x="885" y="184" text-anchor="middle" fill="#8b949e">◇moldNo</text>
+    <rect class="bx" x="610" y="250" width="150" height="44" style="stroke:var(--qual)"/><text class="lbl" x="685" y="270" text-anchor="middle" fill="#8ad98a" style="font-size:11px;font-weight:700">QSTD / QS_MEAS</text><text class="lbl" x="685" y="284" text-anchor="middle" fill="#8b949e">◇part=pn · USL/LSL</text>
+    <rect class="bx" x="810" y="250" width="150" height="44" style="stroke:var(--qual)"/><text class="lbl" x="885" y="270" text-anchor="middle" fill="#8ad98a" style="font-size:11px;font-weight:700">DEF_DATA</text><text class="lbl" x="885" y="284" text-anchor="middle" fill="#8b949e">◇pn ◇woNo ◇capaNo</text>
+    <rect class="bx" x="20" y="150" width="150" height="44" style="stroke:var(--sales)"/><text class="lbl" x="95" y="170" text-anchor="middle" fill="#57d6c4" style="font-size:11px;font-weight:700">CUST_DATA</text><text class="lbl" x="95" y="184" text-anchor="middle" fill="#8b949e">🔑code</text>
+
+    <!-- FK 읽기(파랑) -->
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M95,150 L95,86"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M290,84 L290,148" stroke-dasharray="0"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M360,62 L408,62"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M170,62 L218,62"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M560,62 L608,62"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M760,62 L808,62"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M960,62 L1008,62"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M485,150 L485,86"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M560,170 L408,170"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M610,160 L562,80"/>
+    <path class="ar" stroke="#79c0ff" marker-end="url(#fk)" d="M685,250 L520,84"/>
+
+    <!-- 자동쓰기(주황) -->
+    <path class="ar" stroke="#ffb060" marker-end="url(#wr)" stroke-dasharray="5 3" d="M660,84 C 560,120 500,130 485,148"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#wr)" stroke-dasharray="5 3" d="M700,84 C 700,120 690,130 685,148"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#wr)" stroke-dasharray="5 3" d="M760,170 L808,170"/>
+    <path class="ar" stroke="#ffb060" marker-end="url(#wr)" stroke-dasharray="5 3" d="M660,84 C 400,110 200,60 170,60"/>
+
+    <text class="lbl" x="40" y="330" fill="#79c0ff">━ FK 읽기(참조)</text>
+    <text class="lbl" x="180" y="330" fill="#ffb060">┅ 자동 쓰기(갱신)</text>
+  </svg>
+  </div>
+
+  <h3>소분류 <span class="badge b3">소</span> 항목별 연계표 (컬렉션)</h3>
+  <table>
+    <thead><tr><th style="width:150px">소분류(컬렉션)</th><th class="in">← FK로 읽음 (참조 대상)</th><th class="out">→ 자동으로 씀 (갱신 대상)</th><th>PK / 조인키</th></tr></thead>
+    <tbody>
+      <tr><td class="item">CUST_DATA</td><td>—</td><td>(SALES_ORDERS가 참조)</td><td class="key">🔑 code</td></tr>
+      <tr><td class="item">SALES_ORDERS</td><td>CUST_DATA(cust) · 품목(pn)</td><td>← PROD_TB가 done 갱신 · SHIP가 차감</td><td class="key">🔑 no · pn</td></tr>
+      <tr><td class="item">PROD_PLAN</td><td>SALES_ORDERS(pn) · BOM(pn)</td><td>WO_LIST 생성 · MRP 전개</td><td class="key">🔑 no · pn</td></tr>
+      <tr><td class="item">WO_LIST <b>(허브)</b></td><td>BOM_DATA(bomPn) · MOLD_LIST(moldNo) · EQREG(equip) · CUST(cust)</td><td>PROD_TB·LOTDB가 woNo로 연결</td><td class="key">🔑 no</td></tr>
+      <tr><td class="item">PROD_TB <span style="color:var(--dim)">런타임</span></td><td>WO_LIST(woNo)</td><td>MAT_STOCK(차감) · SALES.done · MOLD.shot · SHOT_LOG · EQ_COND · LOTDB · cost</td><td class="key">◇ woNo · lotNo</td></tr>
+      <tr><td class="item">LOTDB <span style="color:var(--dim)">런타임</span></td><td>WO_LIST(woNo) · MOLD(moldNo)</td><td>SHIP가 인계 참조 · DEF가 격리</td><td class="key">🔑 lotNo</td></tr>
+      <tr><td class="item">BOM_DATA</td><td>VENDOR_LIST(supplier) · 자기참조(lvl)</td><td>MAT_STOCK·MRP·원가가 참조</td><td class="key">◇ pn · lvl</td></tr>
+      <tr><td class="item">MAT_STOCK_DATA</td><td>BOM_DATA(pn)</td><td>← PROD_TB·SHIP가 차감 · MRP가 보충</td><td class="key">🔑 pn</td></tr>
+      <tr><td class="item">MOLD_LIST</td><td>품목(part=pn)</td><td>← PROD_TB·SHOT_LOG가 shot 누적</td><td class="key">🔑 no · part=pn</td></tr>
+      <tr><td class="item">SHOT_LOG <span style="color:var(--dim)">런타임</span></td><td>MOLD_LIST(moldNo) · WO_LIST(woNo)</td><td>MOLD_LIST.shot 갱신 · 수명알림</td><td class="key">◇ moldNo</td></tr>
+      <tr><td class="item">EQREG</td><td>—</td><td>← PROD_TB가 가동/정지 기록</td><td class="key">🔑 no</td></tr>
+      <tr><td class="item">QSTD / QS_MEAS</td><td>품목(part=pn)</td><td>SPCFILES(Cpk) · DEF_DATA(불합격)</td><td class="key">◇ part=pn · itemId</td></tr>
+      <tr><td class="item">GAUGEREG</td><td>—</td><td>검사 입력 잠금(교정만료 게이트)</td><td class="key">🔑 id</td></tr>
+      <tr><td class="item">DEF_DATA <span style="color:var(--dim)">런타임</span></td><td>PROD_TB(woNo) · 품목(pn)</td><td>CAPADATA(capaNo) · cost_qual(COPQ) · LOTDB(격리)</td><td class="key">🔑 no · pn · woNo</td></tr>
+      <tr><td class="item">SHIP_DATA <span style="color:var(--dim)">런타임</span></td><td>SALES_ORDERS(orderNo) · LOTDB(lotNo)</td><td>MAT_STOCK(차감) · 매출 · AR</td><td class="key">◇ orderNo · lotNo</td></tr>
+    </tbody>
+  </table>
+  <div class="note l3"><b>분석:</b> <code>WO_LIST</code>가 읽기의 허브(4개 참조), <code>PROD_TB</code>가 쓰기의 허브(7곳 갱신)입니다. 조인키 <code>pn</code>·<code>woNo</code>가 끊기면 연계 전체가 무너지므로, 코딩 시 이 두 키의 무결성을 최우선으로 검증하세요.</div>
+</section>
+
+<footer>
+  ㈜승정 ERP v378 · 대(13)·중(~60)·소(67) 레벨별 항목 연계 분석 · 보냄→/받음← · 조인키 pn·woNo ·
+  우선순위(안전·법규 &gt; 품질 &gt; 납기 &gt; 원가 &gt; 생산성) · 인쇄 A4 가로
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>승정 ERP · 분류 그래프 편집기 (옵시디언형 · 화면연결·연계·NAV생성)</title>
+<style>
+  :root{
+    --bg:#1a1a1a; --panel:#212121; --panel2:#262626; --panel3:#2d2d2d;
+    --border:#363636; --text:#dcddde; --muted:#999; --dim:#6b6b6b;
+    --accent:#a882ff; --danger:#e05561;
+    --hub:#a882ff; --l1:#e0a060; --l2:#6b8afd; --l3:#4fbf74; --l4:#c58cff; --l5:#f28fb3;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:14px; overflow:hidden;}
+  header{padding:10px 18px; border-bottom:1px solid var(--border); background:var(--panel); display:flex; align-items:baseline; gap:12px;}
+  header h1{margin:0; font-size:15px;}
+  header .sub{color:var(--muted); font-size:11.5px;}
+  .toolbar{display:flex; gap:7px; flex-wrap:wrap; align-items:center; padding:9px 18px; border-bottom:1px solid var(--border); background:var(--panel);}
+  .btn{font-size:12px; padding:6px 12px; border-radius:7px; border:1px solid var(--border); background:var(--panel3); color:var(--text); cursor:pointer;}
+  .btn:hover{border-color:var(--accent);}
+  .btn.pri{background:#5b46c9; border-color:#5b46c9; color:#fff;}
+  .btn.warn{color:#d0a030; border-color:#5c4a15;}
+  .btn.on{border-color:var(--accent); color:var(--accent);}
+  .search{font:inherit; font-size:12px; padding:6px 11px; border-radius:7px; border:1px solid var(--border); background:var(--panel3); color:var(--text); width:150px;}
+  .legend{display:flex; gap:6px; align-items:center; margin-left:auto; font-size:10.5px; color:var(--muted); flex-wrap:wrap;}
+  .legend span{padding:2px 8px; border-radius:20px; font-weight:700;}
+  .main{display:flex; height:calc(100vh - 96px);}
+  .stage{position:relative; flex:1; overflow:hidden; background:radial-gradient(circle at 50% 40%, #1f1f1f, #161616);}
+  svg{width:100%; height:100%; display:block; cursor:grab;}
+  svg.panning{cursor:grabbing;}
+  .edge{stroke-linecap:round;}
+  .rel{fill:none; stroke-width:1.6; stroke-dasharray:5 4; opacity:.82;}
+  .rel.hot{opacity:1; stroke-width:2.6; stroke-dasharray:none;}
+  .node circle{cursor:pointer; stroke:#141414; stroke-width:1.5; transition:opacity .15s;}
+  .node.linked circle{stroke:#dcdddeaa; stroke-width:2.2;}
+  .node text{fill:var(--text); font-size:11px; pointer-events:none; text-anchor:middle; paint-order:stroke; stroke:#161616; stroke-width:3px; stroke-linejoin:round;}
+  .node.sel circle{stroke:#fff; stroke-width:2.6;}
+  .node.dim{opacity:.16;}
+  .hint{position:absolute; left:12px; bottom:10px; font-size:11px; color:var(--dim); background:rgba(20,20,20,.6); padding:5px 10px; border-radius:7px; pointer-events:none;}
+  .side{width:320px; flex-shrink:0; border-left:1px solid var(--border); background:var(--panel); padding:16px; overflow-y:auto;}
+  .side h2{margin:0 0 4px; font-size:14px;}
+  .side .path{font-size:11px; color:var(--muted); margin-bottom:12px; word-break:keep-all;}
+  .fld{margin-bottom:11px;}
+  .fld label{display:block; font-size:11px; color:var(--muted); margin-bottom:5px;}
+  .fld input,.fld select{width:100%; font:inherit; font-size:13.5px; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--panel3); color:var(--text);}
+  .fld input:focus,.fld select:focus{border-color:var(--accent); outline:none;}
+  .lvpill{display:inline-block; font-size:10px; font-weight:800; padding:3px 10px; border-radius:20px; margin-bottom:12px;}
+  .btnrow{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:8px;}
+  .btnrow .btn{flex:1; text-align:center; min-width:66px;}
+  .btn.del{color:var(--danger); border-color:#5c2530;}
+  .btn.del:hover{background:#3a1e24; border-color:var(--danger);}
+  .relbox{margin-top:12px; padding-top:12px; border-top:1px solid var(--border);}
+  .mini{font-size:11px; color:var(--muted); margin:0 0 7px;}
+  .relitem{display:flex; align-items:center; gap:7px; font-size:12px; padding:5px 9px; border:1px solid var(--border); border-radius:7px; margin-bottom:5px; background:var(--panel3);}
+  .relitem .tb{font-size:9px; font-weight:800; padding:1px 7px; border-radius:20px; flex-shrink:0;}
+  .relitem .x{margin-left:auto; cursor:pointer; color:var(--muted); padding:0 3px;}
+  .relitem .x:hover{color:var(--danger);}
+  .inrow{display:flex; gap:6px; margin-top:6px;}
+  .inrow select{flex:1; font-size:12px; padding:6px 8px; border-radius:7px; border:1px solid var(--border); background:var(--panel3); color:var(--text);}
+  .kids{margin-top:10px;} .kids .kh{font-size:11px; color:var(--muted); margin-bottom:6px;}
+  .chip{display:inline-block; font-size:11.5px; padding:4px 10px; margin:0 5px 5px 0; border-radius:20px; background:var(--panel3); border:1px solid var(--border); cursor:pointer;}
+  .chip:hover{border-color:var(--accent);}
+  .empty{color:var(--dim); font-size:12px; padding:8px 0;}
+  .stats{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);}
+  .stat{font-size:11px; color:var(--muted);} .stat b{color:var(--text); margin-left:3px;}
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:200;}
+  .modal.show{display:flex;}
+  .modal .box{width:min(780px,92vw); max-height:86vh; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column;}
+  .modal h3{margin:0 0 6px; font-size:14px;} .modal p{margin:0 0 10px; font-size:11.5px; color:var(--muted);}
+  .modal textarea{flex:1; min-height:340px; font-family:"JetBrains Mono",monospace; font-size:12px; background:var(--panel3); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; resize:vertical;}
+  .modal .mrow{display:flex; gap:8px; margin-top:10px; justify-content:flex-end;}
+  .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#3a8c4a; color:#fff; padding:9px 18px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:300;}
+  .toast.show{opacity:1;} .toast.err{background:#a33;}
+  .hide{display:none;}
+</style>
+</head>
+<body>
+<header>
+  <h1>승정 ERP · 분류 그래프 편집기</h1>
+  <span class="sub">옵시디언형 · 화면연결 · 연계선 · NAV 코드 생성</span>
+</header>
+<div class="toolbar">
+  <button class="btn pri" onclick="addRoot()">＋ 대분류</button>
+  <button class="btn" onclick="relayout()">↻ 재배치</button>
+  <button class="btn" onclick="fitView()">⊡ 화면맞춤</button>
+  <button class="btn on" id="relBtn" onclick="toggleRel()">연계선 표시</button>
+  <button class="btn" onclick="genNav()">＜／＞ NAV 코드 생성</button>
+  <input class="search" id="q" placeholder="검색…" oninput="doSearch(this.value)">
+  <button class="btn" onclick="exportJSON()">내보내기</button>
+  <button class="btn" onclick="document.getElementById('imp').click()">가져오기</button>
+  <input type="file" id="imp" accept=".json" class="hide" onchange="importJSON(event)">
+  <button class="btn warn" onclick="resetTree()">기본값 복원</button>
+  <div class="legend">
+    <span style="background:#a882ff33;color:var(--hub)">허브</span>
+    <span style="background:#e0a06033;color:var(--l1)">대</span>
+    <span style="background:#6b8afd33;color:var(--l2)">중</span>
+    <span style="background:#4fbf7433;color:var(--l3)">소</span>
+    <span style="background:#c58cff33;color:var(--l4)">소1</span>
+    <span style="background:#f28fb333;color:var(--l5)">소2</span>
+    <span style="color:#888">|</span>
+    <span style="background:#58a6ff22;color:#58a6ff">흐름</span>
+    <span style="background:#3fb95022;color:#3fb950">자동</span>
+    <span style="background:#f8514922;color:#f85149">차단</span>
+    <span style="background:#a882ff22;color:#a882ff">참조</span>
+  </div>
+</div>
+<div class="main">
+  <div class="stage" id="stage">
+    <svg id="svg">
+      <defs>
+        <marker id="ar-flow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#58a6ff"/></marker>
+        <marker id="ar-auto" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#3fb950"/></marker>
+        <marker id="ar-block" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#f85149"/></marker>
+        <marker id="ar-ref" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#a882ff"/></marker>
+      </defs>
+      <g id="view"><g id="edges"></g><g id="rels"></g><g id="nodes"></g></g>
+    </svg>
+    <div class="hint">노드 클릭=선택 · 드래그=이동 · 빈곳 드래그=화면이동 · 휠=확대/축소 · 더블클릭=이름수정</div>
+  </div>
+  <aside class="side" id="side"></aside>
+</div>
+<div class="modal" id="modal"><div class="box">
+  <h3>V379 메뉴(NAV) 코드</h3>
+  <p>편집한 분류 구조를 그대로 메뉴 트리 코드로 변환했습니다. 복사해서 ERP에 활용하세요. (screen = 연결된 화면 id)</p>
+  <textarea id="modalTA" readonly></textarea>
+  <div class="mrow">
+    <button class="btn" onclick="copyModal()">복사</button>
+    <button class="btn" onclick="downloadNav()">.js 다운로드</button>
+    <button class="btn pri" onclick="closeModal()">닫기</button>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ===== 승정 ERP V379 · 옵시디언형 (화면연결·연계·NAV생성) ===== */
+var STORE_KEY='SEUNGJEONG_V379_TREE';
+var LINKS_KEY='SEUNGJEONG_V379_TREE_LINKS';
+var MAXD=5;
+var LEVELS=[
+  {n:'허브',c:'#a882ff',r:16},{n:'대분류',c:'#e0a060',r:13},{n:'중분류',c:'#6b8afd',r:10.5},
+  {n:'소분류',c:'#4fbf74',r:9},{n:'소분류1',c:'#c58cff',r:8},{n:'소분류2',c:'#f28fb3',r:7.2}
+];
+/* V379 실제 화면 목록 (연결 대상) */
+var SCREENS=[
+ ['','(연결 안 함)'],
+ ['dashboard','경영 대시보드'],['field_dash','현장 대시보드'],['analysis','통합 분석'],['linkedit','연계 편집'],
+ ['sales_customer','고객관리'],['sales_order','영업·수주'],['prod_plan','생산계획'],['prod_wo','작업지시'],['prod_term','생산실적'],['prod_dash','생산현황·OEE'],['prod_lot','LOT 추적'],['sales_ship','출하관리'],['sales_rev','매출관리'],
+ ['qual_gauge','측정기 관리'],['qual_std','검사기준서'],['qual_insp','검사(합격/불합격)'],['qual_defect','부적합'],['qual_capa','CAPA/8D'],['qual_spc','SPC'],['qual_vision','비전 AI 검사'],
+ ['mat_vendor','공급사'],['mat_stock','자재 재고'],['mat_mrp','MRP·발주'],['mat_grn','입고검수'],['logi','물류·창고(WMS)'],
+ ['equip_list','설비대장'],['equip_pm','예방보전(PM)'],['mold_list','금형대장'],['mold_shot','타발 관리'],
+ ['cost_sum','원가관리(집계)'],['acc_v','전표'],['acc_apar','채권·채무'],
+ ['hr_emp','사원(외국인)'],['hr_attend','근태'],['safe_check','안전점검'],['safe_esg','ESG'],
+ ['sys_item','품목 마스터'],['sys_bom','BOM'],['sys_user','사용자·권한'],['sys_i18n','다국어'],['sys_log','접근 로그'],['infra','데이터 인프라'],['ai','AI 관리']
+];
+var SCRLABEL={},LABEL2SCR={}; SCREENS.forEach(function(s){SCRLABEL[s[0]]=s[1]; if(s[0])LABEL2SCR[s[1]]=s[0];});
+/* 담당 부서 (승정 조직) */
+var DEPTS=['','생산부','생산관리팀','생산운영팀','품질부','품질보증팀(QM)','품질관리팀','생산기술부','설비관리팀','금형팀','원가팀','기술개발팀','원가관리부','관리부','인사팀','경리팀','공장관리팀','안전관리','소방관리','ESG','CFT'];
+/* 연계 유형 */
+var RELT={flow:{n:'흐름',c:'#58a6ff'},auto:{n:'자동',c:'#3fb950'},block:{n:'차단',c:'#f85149'},ref:{n:'참조',c:'#a882ff'}};
+
+var TREE_DEFAULT=[
+ {name:'대시보드', children:[{name:'경영 대시보드'},{name:'현장 대시보드'},{name:'통합 분석'},{name:'연계 편집'}]},
+ {name:'생산 흐름(코어)', children:[{name:'고객관리'},{name:'영업·수주'},{name:'생산계획'},{name:'작업지시'},{name:'생산실적'},{name:'생산현황·OEE'},{name:'LOT 추적'},{name:'출하관리'},{name:'매출관리'}]},
+ {name:'품질 관리', children:[{name:'측정기 관리'},{name:'검사기준서'},{name:'검사(합격/불합격)', children:[{name:'수입검사'},{name:'공정검사'},{name:'공정순회검사'},{name:'출하검사'},{name:'완제품출하검사'}]},{name:'부적합'},{name:'CAPA/8D'},{name:'SPC'},{name:'비전 AI 검사'}]},
+ {name:'자재·물류', children:[{name:'공급사'},{name:'자재 재고'},{name:'MRP·발주'},{name:'입고검수'},{name:'물류·창고(WMS)'}]},
+ {name:'설비·금형', children:[{name:'설비대장'},{name:'예방보전(PM)'},{name:'금형대장'},{name:'타발 관리'}]},
+ {name:'원가·회계', children:[{name:'원가관리(집계)'},{name:'전표'},{name:'채권·채무'}]},
+ {name:'인사·안전', children:[{name:'사원(외국인)'},{name:'근태'},{name:'안전점검'},{name:'ESG'}]},
+ {name:'기반·시스템', children:[{name:'품목 마스터'},{name:'BOM'},{name:'사용자·권한'},{name:'다국어'},{name:'접근 로그'},{name:'데이터 인프라'},{name:'AI 관리'}]}
+];
+
+var tree=[], links=[], selId=null, _uid=0;
+function uid(){_uid++;return 't'+_uid+'_'+Math.random().toString(36).slice(2,6);}
+function assignIds(nodes){nodes.forEach(function(n){if(!n.id)n.id=uid(); if(!n.children)n.children=[]; assignIds(n.children);});}
+function clean(nodes){return nodes.map(function(n){var o={name:n.name}; if(n.screen)o.screen=n.screen; if(n.dept)o.dept=n.dept; if(n.children&&n.children.length)o.children=clean(n.children); return o;});}
+function autolink(){var ch=false;(function w(a){a.forEach(function(n){if((n.screen===undefined||n.screen==='')&&LABEL2SCR[n.name]){n.screen=LABEL2SCR[n.name];ch=true;} if(n.children)w(n.children);});})(tree); if(ch)save();}
+function load(){
+  var raw=null,lk=null; try{raw=localStorage.getItem(STORE_KEY); lk=localStorage.getItem(LINKS_KEY);}catch(e){}
+  tree = raw ? (function(){try{return JSON.parse(raw);}catch(e){return JSON.parse(JSON.stringify(TREE_DEFAULT));}})() : JSON.parse(JSON.stringify(TREE_DEFAULT));
+  links = lk ? (function(){try{return JSON.parse(lk);}catch(e){return [];}})() : [];
+  assignIds(tree); autolink();
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(clean(tree)));}catch(e){}}
+function saveLinks(){try{localStorage.setItem(LINKS_KEY,JSON.stringify(links));}catch(e){}}
+
+function locate(id,nodes,parent,depth){
+  nodes=nodes||tree; depth=depth||1;
+  for(var i=0;i<nodes.length;i++){
+    if(nodes[i].id===id) return {node:nodes[i],arr:nodes,idx:i,parent:parent||null,depth:depth};
+    if(nodes[i].children&&nodes[i].children.length){var r=locate(id,nodes[i].children,nodes[i],depth+1); if(r)return r;}
+  }
+  return null;
+}
+function pathOf(id){var names=[]; (function w(nodes,acc){for(var i=0;i<nodes.length;i++){var a=acc.concat(nodes[i].name); if(nodes[i].id===id){names=a;return true;} if(nodes[i].children&&w(nodes[i].children,a))return true;} return false;})(tree,[]); return names;}
+function nameOf(id){if(id==='__hub__')return '승정 ERP'; var c=locate(id); return c?c.node.name:'?';}
+function collectIds(node){var out=[node.id]; (function w(a){a.forEach(function(x){out.push(x.id); if(x.children)w(x.children);});})(node.children||[]); return out;}
+
+/* ===== CRUD ===== */
+function addRoot(){var n={id:uid(),name:'새 대분류',children:[]}; tree.push(n); save(); buildGraph(true); select(n.id); focusName(); toast('대분류 추가');}
+function addChild(id){var c=locate(id); if(!c)return; if(c.depth>=MAXD){toast('최대 '+MAXD+'단계',1);return;} var n={id:uid(),name:'새 '+LEVELS[c.depth+1].n,children:[]}; c.node.children.push(n); save(); buildGraph(true); select(n.id); focusName(); toast('하위 추가');}
+function delNode(id){
+  var c=locate(id); if(!c)return;
+  var ids=collectIds(c.node);
+  if(!confirm('"'+c.node.name+'"'+(ids.length>1?' 및 하위 '+(ids.length-1)+'개':'')+' 삭제할까요? (연결된 연계선도 제거)'))return;
+  var pid=c.parent?c.parent.id:null;
+  c.arr.splice(c.idx,1);
+  links=links.filter(function(l){return ids.indexOf(l.a)<0 && ids.indexOf(l.b)<0;});
+  save(); saveLinks(); buildGraph(true); select(pid); toast('삭제됨');
+}
+function renameNode(id,v){var c=locate(id); if(c&&v!=null){c.node.name=v; save();}}
+function setDept(v){var c=locate(selId); if(c){c.node.dept=v; save(); toast('담당 부서 저장');}}
+function setScreen(v){var c=locate(selId); if(c){c.node.screen=v; save(); var n=G.map[selId]; if(n){n.screen=v; n.el.classList.toggle('linked',!!v);} renderSide(); toast(v?'화면 연결: '+SCRLABEL[v]:'연결 해제');}}
+function openScreen(){var c=locate(selId); if(c&&c.node.screen){window.open('SEUNGJEONG_ERP_V379.html#'+c.node.screen,'_blank'); toast('화면 열기: '+SCRLABEL[c.node.screen]);} else toast('연결된 화면 없음',1);}
+function outdent(id){var c=locate(id); if(!c||!c.parent)return; var p=locate(c.parent.id); if(!p)return; c.arr.splice(c.idx,1); p.arr.splice(p.idx+1,0,c.node); save(); buildGraph(true); select(id); toast('상위 레벨로');}
+function indent(id){var c=locate(id); if(!c||c.idx===0)return; if(c.depth>=MAXD){toast('최대 '+MAXD+'단계',1);return;} var prev=c.arr[c.idx-1]; prev.children=prev.children||[]; c.arr.splice(c.idx,1); prev.children.push(c.node); save(); buildGraph(true); select(id); toast('하위 레벨로');}
+
+/* ===== 연계 링크 ===== */
+function addRel(){
+  var t=document.getElementById('relTgt'), ty=document.getElementById('relTy'); if(!t||!ty)return;
+  var b=t.value, type=ty.value; if(!b||b===selId){toast('대상을 선택하세요',1);return;}
+  if(links.some(function(l){return l.a===selId&&l.b===b&&l.type===type;})){toast('이미 있는 연계',1);return;}
+  links.push({a:selId,b:b,type:type}); saveLinks(); buildGraph(true); select(selId); toast('연계 추가: '+RELT[type].n);
+}
+function delRel(i){links.splice(i,1); saveLinks(); buildGraph(true); select(selId); toast('연계 삭제');}
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
+/* ===== 그래프 엔진 (force-directed + 연계선) ===== */
+var svg=document.getElementById('svg'), view=document.getElementById('view'), side=document.getElementById('side');
+var G={nodes:[],edges:[],rels:[],map:{}};
+var px=0,py=0,z=1,REP=780,REPCAP=290,SPRK=0.10,DAMP=0.85,GRAV=0.012;
+var alpha=0,running=false,panStart=null,mode=null,dragNode=null,dragOff=null,startPt=null,moved=false,showRel=true;
+
+function svgEl(t){return document.createElementNS('http://www.w3.org/2000/svg',t);}
+function applyView(){view.setAttribute('transform','translate('+px+','+py+') scale('+z+')');}
+function addN(o){o.vx=0;o.vy=0;o.pinned=false;o.r=LEVELS[o.depth].r;o.col=LEVELS[o.depth].c;G.nodes.push(o);G.map[o.id]=o;}
+
+function buildGraph(keepPos){
+  var pos={}; if(keepPos&&G.nodes){G.nodes.forEach(function(n){pos[n.id]={x:n.x,y:n.y};});}
+  G={nodes:[],edges:[],rels:[],map:{}};
+  var W=svg.clientWidth||900,H=svg.clientHeight||600,cx=W/2,cy=H/2;
+  addN({id:'__hub__',name:'승정 ERP',depth:0,hub:true,x:cx,y:cy});
+  (function rec(nodes,parentId,depth){
+    var sib=nodes.length;
+    nodes.forEach(function(nd,si){
+      var pn=G.map[parentId];
+      var ang=(depth===1)?(si/Math.max(1,sib))*6.283:Math.random()*6.283;
+      var rad=(depth===1?230:(depth===2?110:78));
+      var x=pos[nd.id]?pos[nd.id].x:(pn.x+Math.cos(ang)*rad);
+      var y=pos[nd.id]?pos[nd.id].y:(pn.y+Math.sin(ang)*rad);
+      addN({id:nd.id,name:nd.name,depth:depth,x:x,y:y,screen:nd.screen||''});
+      var len=(depth===1?150:(depth===2?98:(depth===3?74:60)));
+      var w=(depth===1?2.4:(depth===2?1.8:(depth===3?1.3:1)));
+      G.edges.push({s:parentId,t:nd.id,len:len,d:depth,col:LEVELS[depth].c,w:w});
+      if(nd.children&&nd.children.length)rec(nd.children,nd.id,depth+1);
+    });
+  })(tree,'__hub__',1);
+  links.forEach(function(l){ if(G.map[l.a]&&G.map[l.b]) G.rels.push({a:l.a,b:l.b,type:l.type}); });
+  drawBuild();
+  if(selId&&!G.map[selId])selId=null;
+  applyHighlight(); reheat(keepPos?0.35:1);
+}
+function drawBuild(){
+  var eEl=document.getElementById('edges'),rEl=document.getElementById('rels'),nEl=document.getElementById('nodes');
+  eEl.textContent='';rEl.textContent='';nEl.textContent='';
+  G.edges.forEach(function(ed){var l=svgEl('line'); l.setAttribute('class','edge'); l.setAttribute('stroke',ed.col); l.setAttribute('stroke-width',ed.w); l.setAttribute('stroke-opacity','0.55'); ed.el=l; eEl.appendChild(l);});
+  G.rels.forEach(function(rl){var p=svgEl('path'); p.setAttribute('class','rel'); p.setAttribute('stroke',RELT[rl.type].c); p.setAttribute('marker-end','url(#ar-'+rl.type+')'); rl.el=p; rEl.appendChild(p);});
+  rEl.style.display = showRel ? '' : 'none';
+  G.nodes.forEach(function(n){
+    var g=svgEl('g'); g.setAttribute('class','node'+(n.screen?' linked':'')); g.setAttribute('data-id',n.id);
+    var c=svgEl('circle'); c.setAttribute('r',n.r); c.setAttribute('fill',n.col); g.appendChild(c);
+    var t=svgEl('text'); t.setAttribute('y',n.r+12); t.textContent=n.name; g.appendChild(t);
+    n.el=g; n.circle=c; n.label=t; nEl.appendChild(g);
+  });
+}
+function tick(){
+  var ns=G.nodes,m=ns.length,W=svg.clientWidth||900,H=svg.clientHeight||600,cx=W/2,cy=H/2,i,j;
+  for(i=0;i<m;i++){ns[i].fxx=0;ns[i].fyy=0;}
+  var cap2=REPCAP*REPCAP;
+  for(i=0;i<m;i++)for(j=i+1;j<m;j++){var a=ns[i],b=ns[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy; if(d2>cap2)continue; if(d2<1)d2=1; var d=Math.sqrt(d2),f=REP/d2,ux=dx/d,uy=dy/d; a.fxx-=ux*f;a.fyy-=uy*f;b.fxx+=ux*f;b.fyy+=uy*f;}
+  G.edges.forEach(function(ed){var a=G.map[ed.s],b=G.map[ed.t]; if(!a||!b)return; var dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)+0.01,f=(d-ed.len)*SPRK,ux=dx/d,uy=dy/d; a.fxx+=ux*f;a.fyy+=uy*f;b.fxx-=ux*f;b.fyy-=uy*f;});
+  for(i=0;i<m;i++){var n=ns[i]; n.fxx+=(cx-n.x)*GRAV; n.fyy+=(cy-n.y)*GRAV;}
+  for(i=0;i<m;i++){var n=ns[i]; if(n.hub){n.x=cx;n.y=cy;continue;} if(n.pinned)continue; n.vx=(n.vx+n.fxx)*DAMP; n.vy=(n.vy+n.fyy)*DAMP; n.x+=n.vx*alpha; n.y+=n.vy*alpha;}
+}
+function draw(){
+  G.edges.forEach(function(ed){var a=G.map[ed.s],b=G.map[ed.t]; if(!a||!b)return; ed.el.setAttribute('x1',a.x);ed.el.setAttribute('y1',a.y);ed.el.setAttribute('x2',b.x);ed.el.setAttribute('y2',b.y);});
+  if(showRel) G.rels.forEach(function(rl){
+    var a=G.map[rl.a],b=G.map[rl.b]; if(!a||!b){rl.el.setAttribute('d','');return;}
+    var dx=b.x-a.x,dy=b.y-a.y,dist=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/dist,uy=dy/dist;
+    var sx=a.x+ux*(a.r+2),sy=a.y+uy*(a.r+2),ex=b.x-ux*(b.r+7),ey=b.y-uy*(b.r+7);
+    var mx=(sx+ex)/2-uy*24,my=(sy+ey)/2+ux*24;
+    rl.el.setAttribute('d','M'+sx+','+sy+' Q'+mx+','+my+' '+ex+','+ey);
+  });
+  G.nodes.forEach(function(n){n.el.setAttribute('transform','translate('+n.x+','+n.y+')');});
+}
+function reheat(a){alpha=Math.max(alpha,a||0.5); if(!running){running=true; requestAnimationFrame(loop);}}
+function loop(){tick(); draw(); alpha*=0.985; if(alpha>0.03){requestAnimationFrame(loop);}else{running=false; draw();}}
+
+function applyHighlight(){
+  G.nodes.forEach(function(n){n.el.classList.toggle('sel',n.id===selId);});
+  G.edges.forEach(function(ed){var hot=!!selId&&(ed.s===selId||ed.t===selId); ed.el.setAttribute('stroke',hot?'#ffffff':ed.col); ed.el.setAttribute('stroke-width',hot?ed.w+1.2:ed.w); ed.el.setAttribute('stroke-opacity',hot?'0.95':'0.55');});
+  G.rels.forEach(function(rl){rl.el.classList.toggle('hot',!!selId&&(rl.a===selId||rl.b===selId));});
+}
+function toggleRel(){showRel=!showRel; document.getElementById('rels').style.display=showRel?'':'none'; document.getElementById('relBtn').classList.toggle('on',showRel); if(showRel)draw();}
+/* ===== 편집 패널 ===== */
+function select(id){selId=id; applyHighlight(); renderSide();}
+function focusName(){setTimeout(function(){var e=document.getElementById('pName'); if(e){e.focus(); e.select();}},30);}
+function liveRename(){var e=document.getElementById('pName'); if(!e)return; renameNode(selId,e.value); var n=G.map[selId]; if(n)n.label.textContent=e.value;}
+function statsHTML(){var cnt=[0,0,0,0,0],lk=0; (function w(a,d){a.forEach(function(n){if(d<=MAXD)cnt[d-1]++; if(n.screen)lk++; if(n.children)w(n.children,d+1);});})(tree,1); var h='<div class="stats">'; for(var i=0;i<5;i++)h+='<span class="stat">'+LEVELS[i+1].n+'<b>'+cnt[i]+'</b></span>'; h+='<span class="stat">화면연결<b>'+lk+'</b></span><span class="stat">연계<b>'+links.length+'</b></span>'; return h+'</div>';}
+function nodeOptions(exclude){var out=['<option value="">— 대상 선택 —</option>']; (function w(a){a.forEach(function(n){ if(n.id!==exclude)out.push('<option value="'+n.id+'">'+esc(n.name)+'</option>'); if(n.children)w(n.children);});})(tree); return out.join('');}
+
+function renderSide(){
+  if(!selId||selId==='__hub__'){
+    side.innerHTML='<h2>승정 ERP</h2><div class="path">전체 분류의 중심(허브). 대분류 노드들이 여기서 뻗어 나갑니다.</div>'+
+      '<div class="btnrow"><button class="btn pri" onclick="addRoot()">＋ 대분류 추가</button></div>'+
+      '<div class="mini" style="margin-top:14px">· 노드를 클릭하면 담당부서·연결화면·연계링크를 편집할 수 있습니다.<br>· 상단 「NAV 코드 생성」으로 이 구조를 ERP 메뉴 코드로 뽑을 수 있습니다.</div>'+statsHTML();
+    return;
+  }
+  var c=locate(selId); if(!c){select('__hub__');return;}
+  var lv=LEVELS[c.depth],pth=pathOf(selId).join(' › '),kids=c.node.children||[],scr=c.node.screen||'',dept=c.node.dept||'';
+  var h='<div class="lvpill" style="background:'+lv.c+'22;color:'+lv.c+'">'+lv.n+'</div>';
+  h+='<div class="fld"><label>이름</label><input id="pName" value="'+escAttr(c.node.name)+'" oninput="liveRename()" onkeydown="if(event.key===\'Enter\')this.blur();"></div>';
+  h+='<div class="fld"><label>담당 부서</label><select onchange="setDept(this.value)">'+DEPTS.map(function(d){return '<option value="'+escAttr(d)+'"'+(d===dept?' selected':'')+'>'+(d||'(미지정)')+'</option>';}).join('')+'</select></div>';
+  h+='<div class="fld"><label>연결 화면 (V379)</label><select onchange="setScreen(this.value)">'+SCREENS.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===scr?' selected':'')+'>'+esc(s[1])+'</option>';}).join('')+'</select></div>';
+  h+='<div class="btnrow"><button class="btn'+(scr?' pri':'')+'" '+(scr?'':'disabled style="opacity:.5"')+' onclick="openScreen()">↗ 화면 열기</button></div>';
+  h+='<div class="path">경로: '+esc(pth)+'</div>';
+  h+='<div class="btnrow">';
+  if(c.depth<MAXD)h+='<button class="btn pri" onclick="addChild(selId)">＋ 하위추가</button>';
+  h+='<button class="btn del" onclick="delNode(selId)">🗑 삭제</button></div>';
+  var lb='';
+  if(c.depth>1)lb+='<button class="btn" onclick="outdent(selId)">⇤ 상위레벨</button>';
+  if(c.idx>0&&c.depth<MAXD)lb+='<button class="btn" onclick="indent(selId)">⇥ 하위레벨</button>';
+  if(lb)h+='<div class="btnrow">'+lb+'</div>';
+  /* 연계 링크 */
+  h+='<div class="relbox"><div class="mini">🔗 연관 연계 (다른 화면과의 흐름/자동/차단/참조)</div>';
+  var mine=[]; links.forEach(function(l,i){if(l.a===selId||l.b===selId)mine.push({l:l,i:i});});
+  if(mine.length){ h+=mine.map(function(o){var l=o.l,out=(l.a===selId),other=out?l.b:l.a,rt=RELT[l.type]; return '<div class="relitem"><span class="tb" style="background:'+rt.c+'22;color:'+rt.c+'">'+rt.n+'</span><span>'+(out?'→ ':'← ')+esc(nameOf(other))+'</span><span class="x" onclick="delRel('+o.i+')">✕</span></div>';}).join(''); }
+  else h+='<div class="empty">연계 없음</div>';
+  h+='<div class="inrow"><select id="relTy">'+Object.keys(RELT).map(function(k){return '<option value="'+k+'">'+RELT[k].n+'</option>';}).join('')+'</select><select id="relTgt">'+nodeOptions(selId)+'</select><button class="btn pri" style="flex:0 0 auto" onclick="addRel()">＋연결</button></div></div>';
+  h+=statsHTML();
+  side.innerHTML=h;
+}
+
+/* ===== 마우스: 드래그 / 팬 / 확대 ===== */
+function nodeGroupFrom(t){while(t&&t!==svg){if(t.getAttribute&&t.getAttribute('data-id'))return t; t=t.parentNode;} return null;}
+function worldPt(cx,cy){var r=svg.getBoundingClientRect(); return {x:(cx-r.left-px)/z,y:(cy-r.top-py)/z};}
+svg.addEventListener('mousedown',function(e){
+  var g=nodeGroupFrom(e.target); startPt={x:e.clientX,y:e.clientY}; moved=false;
+  if(g){mode='node'; dragNode=G.map[g.getAttribute('data-id')]; var w=worldPt(e.clientX,e.clientY); dragOff={x:dragNode.x-w.x,y:dragNode.y-w.y}; dragNode.pinned=true;}
+  else{mode='pan'; svg.classList.add('panning'); panStart={px:px,py:py,x:e.clientX,y:e.clientY};}
+});
+window.addEventListener('mousemove',function(e){
+  if(!mode)return;
+  if(Math.abs(e.clientX-startPt.x)+Math.abs(e.clientY-startPt.y)>4)moved=true;
+  if(mode==='node'&&dragNode){var w=worldPt(e.clientX,e.clientY); dragNode.x=w.x+dragOff.x; dragNode.y=w.y+dragOff.y; dragNode.vx=0;dragNode.vy=0; reheat(0.15);}
+  else if(mode==='pan'){px=panStart.px+(e.clientX-panStart.x); py=panStart.py+(e.clientY-panStart.y); applyView();}
+});
+window.addEventListener('mouseup',function(){
+  if(mode==='node'&&dragNode){if(!moved)select(dragNode.id); dragNode.pinned=false;}
+  else if(mode==='pan')svg.classList.remove('panning');
+  mode=null; dragNode=null;
+});
+svg.addEventListener('dblclick',function(e){var g=nodeGroupFrom(e.target); if(g&&g.getAttribute('data-id')!=='__hub__'){select(g.getAttribute('data-id')); focusName();}});
+svg.addEventListener('wheel',function(e){e.preventDefault(); var r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,wx=(mx-px)/z,wy=(my-py)/z,nz=z*(e.deltaY<0?1.12:0.89); nz=Math.max(0.2,Math.min(3,nz)); px=mx-wx*nz; py=my-wy*nz; z=nz; applyView();},{passive:false});
+
+/* ===== 검색 / 레이아웃 / NAV생성 / 입출력 ===== */
+function doSearch(q){q=(q||'').trim().toLowerCase(); G.nodes.forEach(function(n){if(n.hub){n.el.classList.remove('dim');return;} var hit=!q||n.name.toLowerCase().indexOf(q)>=0; n.el.classList.toggle('dim',!hit);});}
+function relayout(){var W=svg.clientWidth,H=svg.clientHeight,cx=W/2,cy=H/2; G.nodes.forEach(function(n){if(n.hub)return; var a=Math.random()*6.283,r=80+Math.random()*220; n.x=cx+Math.cos(a)*r; n.y=cy+Math.sin(a)*r; n.vx=0;n.vy=0;}); reheat(1);}
+function fitView(){if(!G.nodes.length)return; var xs=G.nodes.map(function(n){return n.x;}),ys=G.nodes.map(function(n){return n.y;}); var minx=Math.min.apply(null,xs),maxx=Math.max.apply(null,xs),miny=Math.min.apply(null,ys),maxy=Math.max.apply(null,ys); var w=(maxx-minx)||1,h=(maxy-miny)||1,W=svg.clientWidth,H=svg.clientHeight,pad=90; z=Math.max(0.2,Math.min((W-pad)/w,(H-pad)/h,1.8)); px=W/2-(minx+maxx)/2*z; py=H/2-(miny+maxy)/2*z; applyView();}
+
+function genNav(){
+  var seq=0;
+  function build(nodes,ind){
+    return nodes.map(function(n){
+      var id=n.screen?n.screen:('auto_'+(++seq));
+      var line=ind+'{ id:"'+id+'", name:"'+String(n.name).replace(/"/g,'\\"')+'"';
+      if(n.dept)line+=', dept:"'+String(n.dept).replace(/"/g,'\\"')+'"';
+      if(n.children&&n.children.length)line+=', children:[\n'+build(n.children,ind+'  ')+'\n'+ind+'] }';
+      else line+=' }';
+      return line;
+    }).join(',\n');
+  }
+  var code='/* 승정 ERP V379 · 편집 분류에서 자동 생성된 메뉴 트리 (screen=연결 화면 id) */\nconst MENU_TREE = [\n'+build(tree,'  ')+'\n];';
+  /* 연계선 코드도 포함 */
+  if(links.length){
+    code+='\n\n/* 연관 연계 (a→b, type: 흐름/자동/차단/참조) */\nconst MENU_LINKS = [\n'+links.map(function(l){return '  { from:"'+(locate(l.a)&&locate(l.a).node.screen||l.a)+'", to:"'+(locate(l.b)&&locate(l.b).node.screen||l.b)+'", type:"'+l.type+'" }';}).join(',\n')+'\n];';
+  }
+  /* 점검 */
+  var linked=0,unlinked=[]; (function w(a){a.forEach(function(n){ if(!n.children||!n.children.length){ if(n.screen)linked++; else unlinked.push(n.name);} if(n.children)w(n.children);});})(tree);
+  code+='\n\n/* 화면연결 점검 — 말단 연결 '+linked+'개 / 미연결 '+unlinked.length+'개'+(unlinked.length?'\n   미연결: '+unlinked.join(', '):'')+' */';
+  document.getElementById('modalTA').value=code;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+function copyModal(){var ta=document.getElementById('modalTA'); ta.select(); try{document.execCommand('copy'); toast('복사됨');}catch(e){ if(navigator.clipboard){navigator.clipboard.writeText(ta.value); toast('복사됨');} else toast('복사 실패',1);}}
+function downloadNav(){var b=new Blob([document.getElementById('modalTA').value],{type:'text/javascript'}),a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='SEUNGJEONG_V379_MENU.js'; a.click(); URL.revokeObjectURL(a.href); toast('다운로드 완료');}
+
+function exportJSON(){var data=JSON.stringify({tree:clean(tree),links:links},null,2),b=new Blob([data],{type:'application/json'}),a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='SEUNGJEONG_V379_TREE.json'; a.click(); URL.revokeObjectURL(a.href); toast('내보내기 완료');}
+function importJSON(e){var f=e.target.files[0]; if(!f)return; var r=new FileReader(); r.onload=function(){try{var d=JSON.parse(r.result); var t=Array.isArray(d)?d:d.tree; if(!Array.isArray(t))throw new Error('형식 오류'); tree=t; links=(d.links&&Array.isArray(d.links))?d.links:[]; assignIds(tree); autolink(); save(); saveLinks(); selId=null; buildGraph(false); select('__hub__'); setTimeout(fitView,80); toast('가져오기 완료');}catch(err){toast('실패: '+err.message,1);} e.target.value='';}; r.readAsText(f);}
+function resetTree(){if(!confirm('현재 분류·연계를 삭제하고 V379 기본 구조로 되돌릴까요?'))return; tree=JSON.parse(JSON.stringify(TREE_DEFAULT)); links=[]; assignIds(tree); autolink(); save(); saveLinks(); selId=null; buildGraph(false); select('__hub__'); setTimeout(fitView,80); toast('기본값 복원');}
+
+var _tt; function toast(msg,err){var t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(_tt); _tt=setTimeout(function(){t.className='toast';},1900);}
+window.addEventListener('resize',function(){reheat(0.3);});
+
+/* ===== 시작 ===== */
+load(); buildGraph(false); select('__hub__'); setTimeout(fitView,80);
+</script>
+</body>
+</html>
